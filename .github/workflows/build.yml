@@ -222,3 +222,6 @@ jobs:
             dist/LinkLens-android.aab
             dist/SHA256SUMS.txt
           generate_release_notes: true
+          append_body: true
+          body: |
+            **Code signing policy:** Windows builds: free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/). See [Code signing policy](https://github.com/2kilobyte/LinkLens#code-signing-policy).
