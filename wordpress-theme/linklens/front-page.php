@@ -25,37 +25,37 @@ $play = linklens_play_url();
 			<svg viewBox="0 0 560 470" class="sketch" role="img" aria-hidden="true">
 				<defs>
 					<filter id="wob"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter>
-					<pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="7" stroke="#16130f" stroke-width="1.2" opacity=".35"/></pattern>
+					<pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="7" stroke="#15133a" stroke-width="1.2" opacity=".35"/></pattern>
 				</defs>
-				<g filter="url(#wob)" fill="none" stroke="#16130f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+				<g filter="url(#wob)" fill="none" stroke="#15133a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
 					<!-- laptop -->
-					<path d="M190 120 h330 a12 12 0 0 1 12 12 v196 h-354 v-196 a12 12 0 0 1 12 -12z" fill="#fffdf8"/>
-					<rect x="200" y="132" width="320" height="184" rx="4" fill="#1d1a16"/>
-					<path d="M150 328 h420 l-16 26 h-388z" fill="#e9e2d3"/>
+					<path d="M190 120 h330 a12 12 0 0 1 12 12 v196 h-354 v-196 a12 12 0 0 1 12 -12z" fill="#fcfcff"/>
+					<rect x="200" y="132" width="320" height="184" rx="4" fill="#1e1b4b"/>
+					<path d="M150 328 h420 l-16 26 h-388z" fill="#e0e7ff"/>
 					<path d="M330 336 h60" />
 					<!-- on-screen preview: a person -->
-					<g stroke="#f3eee4" stroke-width="2.2">
-						<circle cx="360" cy="208" r="30" fill="#e8452c" stroke="none" opacity=".9"/>
-						<path d="M300 316 c4 -50 34 -66 60 -66 s56 16 60 66" fill="#3a352e" stroke="none"/>
-						<circle cx="360" cy="206" r="26" fill="#d9b48f" stroke="none"/>
-						<path d="M336 196 c6 -22 40 -26 50 -4" fill="none" stroke="#1d1a16" stroke-width="7"/>
+					<g stroke="#eef2ff" stroke-width="2.2">
+						<circle cx="360" cy="208" r="30" fill="#4f46e5" stroke="none" opacity=".9"/>
+						<path d="M300 316 c4 -50 34 -66 60 -66 s56 16 60 66" fill="#312e81" stroke="none"/>
+						<circle cx="360" cy="206" r="26" fill="#c7d2fe" stroke="none"/>
+						<path d="M336 196 c6 -22 40 -26 50 -4" fill="none" stroke="#1e1b4b" stroke-width="7"/>
 					</g>
 					<!-- REC badge -->
-					<g stroke="none"><rect x="212" y="142" width="54" height="20" rx="10" fill="#e8452c"/><circle cx="224" cy="152" r="4" fill="#fff"/><text x="232" y="157" font-family="JetBrains Mono, monospace" font-size="11" fill="#fff">LIVE</text></g>
-					<text x="508" y="156" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#f3eee4" stroke="none">2160p · 60</text>
+					<g stroke="none"><rect x="212" y="142" width="54" height="20" rx="10" fill="#4f46e5"/><circle cx="224" cy="152" r="4" fill="#fff"/><text x="232" y="157" font-family="JetBrains Mono, monospace" font-size="11" fill="#fff">LIVE</text></g>
+					<text x="508" y="156" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#eef2ff" stroke="none">2160p · 60</text>
 					<!-- tripod + phone -->
 					<path d="M84 318 l-34 104 M84 318 l34 104 M84 318 v108" />
-					<rect x="66" y="300" width="36" height="20" rx="4" fill="#e9e2d3"/>
-					<rect x="34" y="150" width="100" height="160" rx="16" fill="#fffdf8" transform="rotate(-4 84 230)"/>
+					<rect x="66" y="300" width="36" height="20" rx="4" fill="#e0e7ff"/>
+					<rect x="34" y="150" width="100" height="160" rx="16" fill="#fcfcff" transform="rotate(-4 84 230)"/>
 					<rect x="44" y="164" width="80" height="132" rx="8" fill="url(#hatch)" transform="rotate(-4 84 230)"/>
-					<circle cx="84" cy="196" r="14" fill="#1d1a16" transform="rotate(-4 84 230)"/>
-					<circle cx="80" cy="192" r="4" fill="#f3eee4" stroke="none"/>
+					<circle cx="84" cy="196" r="14" fill="#1e1b4b" transform="rotate(-4 84 230)"/>
+					<circle cx="84" cy="196" r="7" fill="#22d3ee" stroke="none"/><circle cx="80" cy="192" r="3" fill="#ffffff" stroke="none"/>
 					<!-- signal -->
 					<path d="M144 206 q22 -6 40 6" stroke-dasharray="2 9" stroke-width="3"/>
 					<path d="M146 224 q30 -10 52 10" stroke-dasharray="2 9" stroke-width="3"/>
 				</g>
 				<!-- handwritten notes -->
-				<g class="notes" fill="none" stroke="#e8452c" stroke-width="2.2" stroke-linecap="round">
+				<g class="notes" fill="none" stroke="#4f46e5" stroke-width="2.2" stroke-linecap="round">
 					<path d="M60 108 c-6 18 0 30 14 38" /><path d="M66 140 l9 7 l-2 -11" />
 					<path d="M470 410 c-20 -10 -40 -34 -48 -54" /><path d="M418 364 l3 -10 l7 8" />
 				</g>
