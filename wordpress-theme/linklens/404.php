@@ -1,4 +1,4 @@
-<?php get_header( 'plain' ); ?>
+<?php get_header(); ?>
 <main class="prose wrap">
 	<p class="hand big">Hmm, no signal.</p>
 	<h1>This page isn’t streaming.</h1>

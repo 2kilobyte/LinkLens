@@ -1,7 +1,7 @@
 <?php
 /* Fallback template. The landing page lives in front-page.php. */
 if ( is_front_page() ) { get_template_part( 'front-page' ); return; }
-get_header( 'plain' ); ?>
+get_header(); ?>
 <main class="prose wrap">
 <?php if ( have_posts() ) : while ( have_posts() ) : the_post(); ?>
 	<article <?php post_class(); ?>>

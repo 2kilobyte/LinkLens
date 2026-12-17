@@ -4,7 +4,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'LINKLENS_VER', '1.1.0' );
+define( 'LINKLENS_VER', '1.2.0' );
 
 function linklens_setup() {
 	add_theme_support( 'title-tag' );
