@@ -44,7 +44,7 @@ Optional Android signing secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_P
 Enable Pages: Settings → Pages → Source: GitHub Actions.
 
 ## Code signing policy
-Windows releases (`LinkLens-Setup.exe`) are signed.
+Windows releases (`LinkLens-Setup.exe`) are signed through SignPath (application in review as of December 2026; earlier releases are unsigned).
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
 - Committers and reviewers: [Repository owner](https://github.com/2kilobyte)
