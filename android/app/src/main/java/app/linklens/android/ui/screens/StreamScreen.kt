@@ -30,6 +30,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import app.linklens.android.ui.IconTile
+import android.media.projection.MediaProjectionManager
+import androidx.compose.material.icons.rounded.ScreenShare
 import app.linklens.android.ui.ListRow
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Share
@@ -101,8 +104,17 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
     val ctx = LocalContext.current
     var dimmed by remember { mutableStateOf(false) }
     var unlockFor by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val projLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        val data = res.data
+        if (res.resultCode == Activity.RESULT_OK && data != null) StreamController.startScreenShare(res.resultCode, data)
+    }
+    fun askScreen() {
+        val mpm = ctx.getSystemService(MediaProjectionManager::class.java)
+        projLauncher.launch(mpm.createScreenCaptureIntent())
+    }
+    fun begin() { if (state.screen) askScreen() else StreamController.startStreaming() }
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
-        if (res.values.all { it }) StreamController.startStreaming()
+        if (res.values.all { it }) begin()
     }
 
     fun has(p: String) = ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
@@ -112,7 +124,7 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
             if (state.mic && !has(Manifest.permission.RECORD_AUDIO)) add(Manifest.permission.RECORD_AUDIO)
             if (android.os.Build.VERSION.SDK_INT >= 33 && !has(Manifest.permission.POST_NOTIFICATIONS)) add(Manifest.permission.POST_NOTIFICATIONS)
         }
-        if (need.isEmpty()) StreamController.startStreaming() else permLauncher.launch(need.toTypedArray())
+        if (need.isEmpty()) begin() else permLauncher.launch(need.toTypedArray())
     }
     // Premium quality needs a rewarded ad every time it is picked (720p30 is free).
     fun gated(alreadySelected: Boolean, action: () -> Unit) {
@@ -153,8 +165,34 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
                 Text(stringResource(R.string.mode), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(bottom = 8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ModeTile(Icons.Rounded.Videocam, stringResource(R.string.mode_webcam), state.webcam, Modifier.weight(1f)) { StreamController.setModes(webcam = !state.webcam) }
+                    ModeTile(Icons.Rounded.ScreenShare, stringResource(R.string.mode_screen), state.screen, Modifier.weight(1f)) {
+                        if (state.screen) StreamController.setModes(screen = false)
+                        else if (state.streaming) askScreen() // needs the system "start recording" consent
+                        else StreamController.setModes(screen = true)
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ModeTile(Icons.Rounded.Mic, stringResource(R.string.mode_mic), state.mic, Modifier.weight(1f)) { StreamController.setModes(mic = !state.mic) }
                     ModeTile(Icons.AutoMirrored.Rounded.VolumeUp, stringResource(R.string.mode_speaker), state.speaker, Modifier.weight(1f)) { StreamController.setModes(speaker = !state.speaker) }
+                }
+                if (state.screen) {
+                    Spacer(Modifier.height(12.dp))
+                    SectionCard {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconTile(Icons.Rounded.ScreenShare)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    stringResource(if (state.screenRunning) R.string.screen_live else R.string.screen_ready),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                if (state.screenRunning) Text("${state.screenWidth}×${state.screenHeight}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(stringResource(R.string.screen_obs_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
                 Spacer(Modifier.height(12.dp))
 
@@ -166,13 +204,13 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
                 }
 
                 // Quality
-                if (state.webcam) {
+                if (state.webcam || state.screen) {
                     SectionCard {
                         SectionTitle(Icons.Rounded.HighQuality, stringResource(R.string.quality))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ChoiceChip("720p", state.resolution == "720p", modifier = Modifier.weight(1f)) { StreamController.setQuality(resolution = "720p") }
                             ChoiceChip("1080p", state.resolution == "1080p", locked = state.resolution != "1080p", modifier = Modifier.weight(1f)) { gated(state.resolution == "1080p") { StreamController.setQuality(resolution = "1080p") } }
-                            ChoiceChip("4K", state.resolution == "4k", locked = state.resolution != "4k", enabled = state.camera.uhdSupported || state.camera.width == 0, modifier = Modifier.weight(1f)) { gated(state.resolution == "4k") { StreamController.setQuality(resolution = "4k") } }
+                            ChoiceChip("4K", state.resolution == "4k", locked = state.resolution != "4k", enabled = state.screen || state.camera.uhdSupported || state.camera.width == 0, modifier = Modifier.weight(1f)) { gated(state.resolution == "4k") { StreamController.setQuality(resolution = "4k") } }
                         }
                         Spacer(Modifier.height(12.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -183,7 +221,7 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
                             Spacer(Modifier.width(8.dp))
                             ChoiceChip("60", state.fps == 60, locked = state.fps != 60, modifier = Modifier.width(80.dp)) { gated(state.fps == 60) { StreamController.setQuality(fps = 60) } }
                         }
-                        if (state.fps == 60 && state.camera.width > 0 && !state.camera.fps60Supported) {
+                        if (state.webcam && state.fps == 60 && state.camera.width > 0 && !state.camera.fps60Supported) {
                             Text(stringResource(R.string.not_supported_60), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
                         }
                         if (state.resolution != "720p" || state.fps != 30) {
@@ -258,7 +296,7 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
                     } else {
                         Button(
                             onClick = { start() },
-                            enabled = state.webcam || state.mic || state.speaker,
+                            enabled = state.webcam || state.mic || state.speaker || state.screen,
                             modifier = Modifier.weight(1f).height(56.dp),
                             shape = RoundedCornerShape(16.dp),
                         ) { Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.start), fontSize = 16.sp) }

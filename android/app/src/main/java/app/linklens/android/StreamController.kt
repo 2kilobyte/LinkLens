@@ -13,6 +13,8 @@ import androidx.core.content.ContextCompat
 import app.linklens.android.media.CameraState
 import app.linklens.android.media.CameraStreamer
 import app.linklens.android.media.MicStreamer
+import app.linklens.android.media.ScreenStreamer
+import android.media.projection.MediaProjection
 import app.linklens.android.media.SpeakerPlayer
 import app.linklens.android.net.AuthException
 import app.linklens.android.net.Connection
@@ -42,6 +44,11 @@ data class UiState(
     val wrongPin: Boolean = false,
     val streaming: Boolean = false,
     val webcam: Boolean = true,
+    /** Share the phone screen instead of the camera */
+    val screen: Boolean = false,
+    val screenWidth: Int = 0,
+    val screenHeight: Int = 0,
+    val screenRunning: Boolean = false,
     val mic: Boolean = true,
     val speaker: Boolean = false,
     val speakerAvailable: Boolean = false,
@@ -75,6 +82,7 @@ object StreamController : Connection.Listener {
     private var conn: Connection? = null
     private var camera: CameraStreamer? = null
     private var mic: MicStreamer? = null
+    private var screenStreamer: ScreenStreamer? = null
     private val speaker = SpeakerPlayer()
     private var statusJob: Job? = null
     private var orientation: OrientationEventListener? = null
@@ -201,11 +209,18 @@ object StreamController : Connection.Listener {
 
     // ---------------- Streaming ----------------
 
-    fun setModes(webcam: Boolean = _state.value.webcam, mic: Boolean = _state.value.mic, speaker: Boolean = _state.value.speaker) {
-        prefs.webcam = webcam; prefs.mic = mic; prefs.speaker = speaker
-        _state.update { it.copy(webcam = webcam, mic = mic, speaker = speaker) }
+    fun setModes(
+        webcam: Boolean = _state.value.webcam, mic: Boolean = _state.value.mic, speaker: Boolean = _state.value.speaker,
+        screen: Boolean = _state.value.screen,
+    ) {
+        // Camera and screen are both video sources: only one at a time.
+        val cam = if (screen && !_state.value.screen) false else webcam
+        val scr = if (webcam && !_state.value.webcam) false else screen
+        prefs.webcam = cam; prefs.mic = mic; prefs.speaker = speaker
+        _state.update { it.copy(webcam = cam, mic = mic, speaker = speaker, screen = scr) }
+        if (!scr) screenStreamer?.stop()
         if (_state.value.streaming) {
-            if (!webcam && !mic && !speaker) stopStreaming() else {
+            if (!cam && !mic && !speaker && !scr) stopStreaming() else {
                 updateServiceTypes()
                 applyMedia()
             }
@@ -216,6 +231,52 @@ object StreamController : Connection.Listener {
         prefs.resolution = resolution; prefs.fps = fps
         _state.update { it.copy(resolution = resolution, fps = fps) }
         if (_state.value.streaming && _state.value.webcam) restartCamera()
+        if (_state.value.streaming && _state.value.screen) startScreenCapture()
+    }
+
+    // ---------------- Screen sharing ----------------
+
+    /** The user allowed screen capture: start (or keep) streaming with the screen as video. */
+    fun startScreenShare(resultCode: Int, data: Intent) {
+        if (conn == null) return
+        _state.update { it.copy(screen = true, webcam = false, streaming = true) }
+        prefs.webcam = false
+        camera?.stop()
+        val s = _state.value
+        // The foreground service must run with type mediaProjection before the projection is created.
+        StreamService.start(app, false, s.mic, s.speaker, resultCode, data)
+    }
+
+    /** Called by [StreamService] once it is in the foreground. */
+    fun onProjection(mp: MediaProjection) {
+        ensureScreen().attach(mp)
+        applyMedia()
+    }
+
+    fun onProjectionFailed() {
+        _state.update { it.copy(screen = false, screenRunning = false) }
+        val s = _state.value
+        if (!s.webcam && !s.mic && !s.speaker) stopStreaming() else applyMedia()
+    }
+
+    private fun ensureScreen(): ScreenStreamer = screenStreamer ?: ScreenStreamer(app,
+        onPacket = { p -> conn?.send(p) },
+        onState = { w, h, running ->
+            _state.update { it.copy(screenWidth = w, screenHeight = h, screenRunning = running) }
+            if (running) sendConfig()
+        },
+        onProjectionStopped = {
+            // Stopped from the system UI (status bar chip / notification)
+            _state.update { it.copy(screen = false, screenRunning = false) }
+            val s = _state.value
+            if (s.streaming) { if (!s.webcam && !s.mic && !s.speaker) stopStreaming() else sendConfig() }
+        },
+    ).also { screenStreamer = it }
+
+    private fun startScreenCapture() {
+        val s = _state.value
+        val long = when (s.resolution) { "4k" -> 2560; "1080p" -> 1920; else -> 1280 }
+        ensureScreen().start(long, s.fps)
     }
 
     /**
@@ -232,7 +293,7 @@ object StreamController : Connection.Listener {
     fun startStreaming() {
         val s = _state.value
         if (conn == null || s.streaming) return
-        if (!s.webcam && !s.mic && !s.speaker) return
+        if (!s.webcam && !s.mic && !s.speaker && !s.screen) return
         _state.update { it.copy(streaming = true) }
         StreamService.start(app, s.webcam, s.mic, s.speaker)
         applyMedia()
@@ -242,6 +303,7 @@ object StreamController : Connection.Listener {
         val was = _state.value.streaming
         _state.update { it.copy(streaming = false, micLevel = 0f) }
         pauseMedia()
+        screenStreamer?.stop()
         conn?.sendJson(Proto.CONFIG, configJson(false, false, false))
         if (was) StreamService.stop(app)
     }
@@ -271,6 +333,13 @@ object StreamController : Connection.Listener {
             camera?.stop()
             orientation?.disable(); orientation = null
         }
+        // Screen
+        if (s.screen) {
+            val sc = screenStreamer
+            if (sc != null && sc.hasProjection) {
+                if (!sc.running) startScreenCapture() else sc.requestKeyFrame()
+            }
+        }
         // Mic
         if (s.mic) {
             if (mic == null) {
@@ -289,7 +358,7 @@ object StreamController : Connection.Listener {
             speaker.volume = s.speakerVolume
             speaker.start()
         } else speaker.stop()
-        c.sendJson(Proto.CONFIG, configJson(s.webcam, s.mic, s.speaker && c.speakerAvailable))
+        c.sendJson(Proto.CONFIG, configJson(s.webcam || s.screenRunning, s.mic, s.speaker && c.speakerAvailable))
     }
 
     private fun ensureCamera(): CameraStreamer = camera ?: CameraStreamer(app,
@@ -316,17 +385,25 @@ object StreamController : Connection.Listener {
     private fun sendConfig() {
         val s = _state.value
         if (!s.streaming) return
-        conn?.sendJson(Proto.CONFIG, configJson(s.webcam, s.mic, s.speaker && (conn?.speakerAvailable == true)))
+        conn?.sendJson(Proto.CONFIG, configJson(s.webcam || (s.screen && s.screenRunning), s.mic, s.speaker && (conn?.speakerAvailable == true)))
     }
 
     private fun configJson(video: Boolean, mic: Boolean, speaker: Boolean): JSONObject {
-        val cs = _state.value.camera
+        val st = _state.value
+        val cs = st.camera
+        val screen = st.screen && st.screenRunning
         return JSONObject().apply {
             put("video", JSONObject().apply {
                 put("enabled", video)
-                put("width", cs.width); put("height", cs.height); put("fps", cs.fps)
-                put("codec", "h264"); put("facing", cs.facing)
-                put("rotation", rotationHint())
+                if (screen) {
+                    put("width", st.screenWidth); put("height", st.screenHeight); put("fps", st.fps)
+                    put("codec", "h264"); put("facing", "screen")
+                    put("rotation", 0) // the screen is captured upright
+                } else {
+                    put("width", cs.width); put("height", cs.height); put("fps", cs.fps)
+                    put("codec", "h264"); put("facing", cs.facing)
+                    put("rotation", rotationHint())
+                }
             })
             put("mic", JSONObject().apply { put("enabled", mic); put("rate", 48000); put("channels", 1) })
             put("speaker", JSONObject().apply { put("enabled", speaker); put("rate", 48000); put("channels", 2) })
@@ -389,14 +466,14 @@ object StreamController : Connection.Listener {
             "exposure" -> (value as? Number)?.let { setExposure(it.toInt()) }
             "focus_auto" -> autoFocus()
             "focus_at" -> (value as? JSONObject)?.let { focusAt(it.optDouble("x", .5).toFloat(), it.optDouble("y", .5).toFloat()) }
-            "request_keyframe" -> camera?.requestKeyFrame()
+            "request_keyframe" -> { camera?.requestKeyFrame(); screenStreamer?.requestKeyFrame() }
             "mic_mute" -> setMicMuted(value as? Boolean ?: !_state.value.micMuted)
         }
         sendStatus()
     }
 
     override fun onSpeakerAudio(pcm: ByteArray) = speaker.push(pcm)
-    override fun onNeedKeyFrame() { camera?.requestKeyFrame() }
+    override fun onNeedKeyFrame() { camera?.requestKeyFrame(); screenStreamer?.requestKeyFrame() }
 
     private fun startStatusLoop() {
         statusJob?.cancel()

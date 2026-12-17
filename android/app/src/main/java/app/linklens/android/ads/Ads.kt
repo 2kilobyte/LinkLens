@@ -36,10 +36,14 @@ import java.util.concurrent.atomic.AtomicBoolean
  *  - Banner at the bottom of the home and control screens.
  *  - Rewarded video each time 1080p / 4K / 60 FPS is picked, valid for that session (720p30 is always free).
  *  - Interstitial only after the user disconnects (never while streaming), at most every 5 min.
+ *  - Interstitial when the phone starts sending files, and when files from the PC have arrived
+ *    (skipped while streaming; at least [TRANSFER_GAP_MS] apart so ads never stack up).
  */
 object Ads {
     private const val TAG = "LinkLensAds"
     private const val INTERSTITIAL_GAP_MS = 5 * 60 * 1000L
+    private const val TRANSFER_GAP_MS = 30 * 1000L
+    private var lastTransferAd = 0L
 
     private val initialized = AtomicBoolean(false)
     private val _ready = MutableStateFlow(false)
@@ -117,6 +121,24 @@ object Ads {
         }
         ad.show(activity)
         onShown(now)
+    }
+
+    /**
+     * Interstitial for file transfers. The transfer itself runs in the background either way;
+     * no ad is shown while the camera/mic/screen is streaming or if one was shown moments ago.
+     */
+    fun showForTransfer(activity: Activity) {
+        val now = System.currentTimeMillis()
+        if (app.linklens.android.StreamController.state.value.streaming) return
+        if (now - lastTransferAd < TRANSFER_GAP_MS) return
+        val ad = interstitial ?: run { preloadInterstitial(activity); return }
+        interstitial = null
+        lastTransferAd = now
+        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdDismissedFullScreenContent() { preloadInterstitial(activity) }
+            override fun onAdFailedToShowFullScreenContent(e: AdError) { preloadInterstitial(activity) }
+        }
+        ad.show(activity)
     }
 
     /**

@@ -63,3 +63,9 @@ Either side may send at any time; files are sent one after another.
 Receivers write to a temporary file and only keep it after `FILE_END`; path components are
 sanitised (`..`, absolute paths and characters invalid on Windows are removed). The PC saves to
 `Downloads/LinkLens` (changeable), the phone to `Download/LinkLens`.
+
+## Screen sharing (app 1.2)
+
+The phone can send its screen instead of the camera. Nothing new on the wire: `CONFIG.video.facing`
+is `"screen"`, `rotation` is `0`, and width/height change when the phone is rotated (a new
+`VIDEO_CONFIG` + key frame follows). The PC treats it like camera video (preview, virtual camera).

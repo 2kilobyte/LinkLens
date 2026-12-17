@@ -138,4 +138,9 @@
     <string name="n_files">%1$d/%2$d files</string>
     <string name="got_from_pc">PC shared: %1$s</string>
     <string name="cannot_open">No app can open this file</string>
+    <!-- Screen sharing -->
+    <string name="mode_screen">Screen</string>
+    <string name="screen_ready">Your phone screen will be shared to the PC when you tap Start</string>
+    <string name="screen_live">Sharing your screen with the PC</string>
+    <string name="screen_obs_hint">On the PC it shows as "LinkLens Virtual Camera": add it in OBS (Video Capture Device) to show or record your phone screen.</string>
 </resources>

@@ -14,7 +14,9 @@ import app.linklens.android.net.PcTarget
 import app.linklens.android.net.Proto
 import app.linklens.android.net.readPacket
 import app.linklens.android.net.writePacket
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import org.json.JSONObject
@@ -72,6 +74,10 @@ object Sharing {
     private lateinit var app: Context
     private val _state = MutableStateFlow(ShareState())
     val state: StateFlow<ShareState> = _state
+
+    /** Emits the name of each batch received completely from the PC. */
+    private val _received = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    val received: SharedFlow<String> = _received
 
     @Volatile private var link: Link? = null
     private val outQueue = LinkedBlockingDeque<OutBatch>()
@@ -385,9 +391,12 @@ object Sharing {
                 val itemId = "in-${f.batch}"
                 if (f.written == f.size) {
                     val uri = f.sink.finish()
+                    var finished = false
+                    var batchName = ""
                     setItem(itemId) {
                         val filesDone = it.filesDone + 1
                         val last = filesDone >= it.files
+                        if (last) { finished = true; batchName = it.name }
                         it.copy(
                             filesDone = filesDone,
                             state = if (last) "done" else it.state,
@@ -395,6 +404,7 @@ object Sharing {
                             openUri = if (it.files == 1) uri?.toString() else null,
                         )
                     }
+                    if (finished) _received.tryEmit(batchName)
                 } else {
                     f.sink.abort()
                     setItem(itemId) { it.copy(state = "failed", error = "incomplete") }

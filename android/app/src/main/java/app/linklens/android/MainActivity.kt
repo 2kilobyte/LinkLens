@@ -64,6 +64,12 @@ class MainActivity : ComponentActivity() {
                         pendingTarget.value = null
                     }
                 }
+                // Ad after files from the PC have arrived (only while LinkLens is on screen)
+                LaunchedEffect(Unit) {
+                    Sharing.received.collect {
+                        if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) Ads.showForTransfer(this@MainActivity)
+                    }
+                }
                 // Keep screen on while streaming
                 LaunchedEffect(state.streaming) {
                     if (state.streaming && prefs.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -143,6 +149,7 @@ class MainActivity : ComponentActivity() {
         }
         if (uris.isNotEmpty()) {
             Sharing.sendUris(uris)
+            if (StreamController.prefs.onboardingDone) Ads.showForTransfer(this)
         } else {
             val text = listOfNotNull(intent.getStringExtra(Intent.EXTRA_SUBJECT), intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString())
                 .filter { it.isNotBlank() }.distinct().joinToString("\n")

@@ -62,6 +62,13 @@ class StreamService : Service() {
             if (cam && granted(android.Manifest.permission.CAMERA)) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
             if (mic && granted(android.Manifest.permission.RECORD_AUDIO)) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
         }
+        // Screen sharing: new consent in this intent, or a capture that is already running
+        val projData: Intent? = if (Build.VERSION.SDK_INT >= 33) intent?.getParcelableExtra(EXTRA_PROJ_DATA, Intent::class.java)
+            else @Suppress("DEPRECATION") intent?.getParcelableExtra(EXTRA_PROJ_DATA)
+        val projCode = intent?.getIntExtra(EXTRA_PROJ_CODE, 0) ?: 0
+        val st = StreamController.state.value
+        val screen = projData != null || (st.screen && st.screenRunning)
+        if (Build.VERSION.SDK_INT >= 29 && screen) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
         if (Build.VERSION.SDK_INT >= 29 && (spk || types == 0)) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
         try {
             ServiceCompat.startForeground(this, NOTIF_ID, n, types)
@@ -70,6 +77,15 @@ class StreamService : Service() {
             android.util.Log.w("LinkLens", "startForeground failed: ${e.message}")
         }
         acquireLocks()
+        if (projData != null) {
+            try {
+                val mpm = getSystemService(android.media.projection.MediaProjectionManager::class.java)
+                mpm.getMediaProjection(projCode, projData)?.let { StreamController.onProjection(it) }
+            } catch (e: Exception) {
+                android.util.Log.w("LinkLens", "screen capture not allowed: ${e.message}")
+                StreamController.onProjectionFailed()
+            }
+        }
         return START_NOT_STICKY
     }
 
@@ -119,10 +135,13 @@ class StreamService : Service() {
         private const val EXTRA_MIC = "mic"
         private const val EXTRA_SPK = "spk"
         private const val ACTION_STOP = "app.linklens.android.STOP"
+        private const val EXTRA_PROJ_CODE = "proj_code"
+        private const val EXTRA_PROJ_DATA = "proj_data"
 
-        fun start(ctx: Context, cam: Boolean, mic: Boolean, spk: Boolean) {
+        fun start(ctx: Context, cam: Boolean, mic: Boolean, spk: Boolean, projCode: Int = 0, projData: Intent? = null) {
             val i = Intent(ctx, StreamService::class.java)
                 .putExtra(EXTRA_CAM, cam).putExtra(EXTRA_MIC, mic).putExtra(EXTRA_SPK, spk)
+            if (projData != null) i.putExtra(EXTRA_PROJ_CODE, projCode).putExtra(EXTRA_PROJ_DATA, projData)
             ContextCompat.startForegroundService(ctx, i)
         }
 

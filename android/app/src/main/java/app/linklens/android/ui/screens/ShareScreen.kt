@@ -92,11 +92,18 @@ fun ShareScreen(connected: Boolean, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val st by Sharing.state.collectAsState()
     var text by remember { mutableStateOf("") }
+    val activity = ctx as? android.app.Activity
     val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty()) Sharing.sendUris(uris)
+        if (uris.isNotEmpty()) {
+            Sharing.sendUris(uris)
+            activity?.let { app.linklens.android.ads.Ads.showForTransfer(it) }
+        }
     }
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) Sharing.sendTree(uri)
+        if (uri != null) {
+            Sharing.sendTree(uri)
+            activity?.let { app.linklens.android.ads.Ads.showForTransfer(it) }
+        }
     }
     // Android 8/9 need storage permission to save into the public Download folder.
     val storagePerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
