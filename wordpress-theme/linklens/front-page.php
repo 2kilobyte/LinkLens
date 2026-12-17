@@ -4,6 +4,7 @@
  */
 get_header();
 $play = linklens_play_url();
+$soon = linklens_sharing_soon_badge();
 ?>
 <main id="top">
 
@@ -13,7 +14,7 @@ $play = linklens_play_url();
 		<div class="hero-copy">
 			<p class="kicker"><span class="tally" aria-hidden="true"></span> For Windows 10/11 &amp; Linux</p>
 			<h1>The best camera you own is already in your&nbsp;<em>pocket.</em></h1>
-			<p class="lede">LinkLens turns your Android phone into a sharp webcam, a clean microphone and a spare speaker for your computer. Over Wi-Fi or a USB cable, with up to 4K at 60&nbsp;fps. It shows up in OBS, Zoom, Meet, Teams and Discord like any other camera.</p>
+			<p class="lede">LinkLens turns your Android phone into a sharp webcam, a clean microphone and a spare speaker for your computer. Over Wi-Fi or a USB cable, with up to 4K at 60&nbsp;fps. It shows up in OBS, Zoom, Meet, Teams and Discord like any other camera, and <?php echo linklens_sharing_live() ? 'it moves' : 'soon it will move'; ?> files and links between your phone and PC too.</p>
 			<div class="cta-row">
 				<a class="btn" href="#download" data-primary>Download free</a>
 				<a class="link-arrow" href="#how">See how it works</a>
@@ -98,6 +99,30 @@ $play = linklens_play_url();
 	</div>
 </section>
 
+<!-- ============ SHARE ============ -->
+<section class="share" id="share">
+	<div class="wrap">
+		<div class="share-head">
+			<h2 class="section-title">And when you just need to <em>move a file</em>.</h2>
+			<?php echo $soon; // phpcs:ignore WordPress.Security.EscapeOutput -- static markup ?>
+		</div>
+		<div class="share-grid">
+			<article>
+				<span class="num">04</span>
+				<h3>File transfer</h3>
+				<p>Send photos, videos, ZIPs, PDFs or any other file from your phone to your PC, or the other way round. Whole folders too, with their structure kept. There’s no file size limit and no cloud upload: files go straight over your Wi-Fi or USB cable.</p>
+				<ul class="ticks"><li>Any file type, any size</li><li>Folders, not just single files</li><li>Phone → PC and PC → phone</li></ul>
+			</article>
+			<article>
+				<span class="num">05</span>
+				<h3>Text &amp; links</h3>
+				<p>Found a link on your phone you want to open on the PC? Copied an address on the PC you need on your phone? Send a link or a bit of text across in one tap, instead of emailing it to yourself.</p>
+				<ul class="ticks"><li>Links open in one click on the other side</li><li>Works both ways</li></ul>
+			</article>
+		</div>
+	</div>
+</section>
+
 <!-- ============ HOW ============ -->
 <section class="how" id="how">
 	<div class="wrap how-in">
@@ -134,6 +159,7 @@ $play = linklens_play_url();
 					<tr><th>Frame rate</th><td>30 fps, 60 fps <span class="pill">60 fps unlocks the same way</span></td></tr>
 					<tr><th>Video</th><td>H.264, hardware encoded on the phone</td></tr>
 					<tr><th>Audio</th><td>48 kHz PCM, both directions</td></tr>
+					<tr><th>Sharing</th><td>Files and whole folders of any type and size, plus text and links, in both directions <?php echo $soon; // phpcs:ignore ?></td></tr>
 					<tr><th>Connection</th><td>Wi-Fi, phone hotspot, or USB (adb)</td></tr>
 					<tr><th>Security</th><td>6-digit PIN pairing; nothing leaves your local network</td></tr>
 					<tr><th>Phone</th><td>Android 8.0 or newer</td></tr>

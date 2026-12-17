@@ -18,6 +18,10 @@ return array(
 		'a' => 'No. The phone connects straight to your computer on your own network or over USB. There is no account and no cloud relay. See the <a href="%PRIVACY%">privacy policy</a>.',
 	),
 	array(
+		'q' => 'Can I send files between my phone and PC?',
+		'a' => '%NEXT%Send any file, or a whole folder, from phone to PC or PC to phone. Photos, videos, ZIP archives, documents: there is no type or size limit, and files go directly over your Wi-Fi or USB cable, not through the cloud. You can also send a link or a piece of text across in one tap.',
+	),
+	array(
 		'q' => 'Windows says the camera isn’t found.',
 		'a' => 'Close any app that was open during install (Zoom, OBS, your browser) and open it again. If it still isn’t listed, run the installer once more and allow the driver prompt.',
 	),

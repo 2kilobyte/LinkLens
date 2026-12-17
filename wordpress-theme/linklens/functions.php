@@ -4,7 +4,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'LINKLENS_VER', '1.2.0' );
+define( 'LINKLENS_VER', '1.3.0' );
 
 function linklens_setup() {
 	add_theme_support( 'title-tag' );
@@ -40,7 +40,11 @@ function linklens_faq() {
 	static $faq = null;
 	if ( null === $faq ) {
 		$faq = include get_template_directory() . '/inc/faq.php';
-		foreach ( $faq as &$f ) { $f['a'] = str_replace( '%PRIVACY%', esc_url( linklens_privacy_url() ), $f['a'] ); }
+		foreach ( $faq as &$f ) {
+			$f['a'] = str_replace( '%PRIVACY%', esc_url( linklens_privacy_url() ), $f['a'] );
+			$f['a'] = str_replace( '%NEXT%', linklens_sharing_live() ? 'Yes. ' : 'Yes, from the next update. ', $f['a'] );
+		}
+		unset( $f );
 	}
 	return $faq;
 }
@@ -48,7 +52,7 @@ function linklens_faq() {
 /* ---- SEO: description, canonical, Open Graph, Twitter card, structured data ---- */
 function linklens_seo_description() {
 	if ( is_front_page() ) {
-		return 'Turn your Android phone into a wireless HD and 4K webcam, microphone and speaker for Windows 10/11 and Linux. Works with OBS, Zoom, Google Meet, Teams and Discord. Free download.';
+		return 'Turn your Android phone into a wireless HD and 4K webcam, microphone and speaker for Windows 10/11 and Linux, and send files, folders and links between phone and PC. Works with OBS, Zoom, Meet, Teams and Discord. Free.';
 	}
 	if ( is_singular() ) {
 		$p = get_post();
@@ -60,7 +64,7 @@ function linklens_seo_description() {
 
 function linklens_document_title( $title ) {
 	if ( is_front_page() ) {
-		return 'LinkLens: Use Your Phone as a Webcam, Mic & Speaker for PC (Windows & Linux)';
+		return 'LinkLens: Phone as Webcam, Mic & Speaker + File Transfer for PC (Windows & Linux)';
 	}
 	return $title;
 }
@@ -110,7 +114,7 @@ function linklens_seo_head() {
 			'operatingSystem'     => 'Windows 10, Windows 11, Linux, Android 8.0+',
 			'downloadUrl'         => $downloads,
 			'offers'              => array( '@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'USD' ),
-			'featureList'         => 'Phone as webcam up to 4K 60fps; phone as microphone; phone as PC speaker; Wi-Fi and USB; OBS Studio support',
+			'featureList'         => 'Phone as webcam up to 4K 60fps; phone as microphone; phone as PC speaker; Wi-Fi and USB; OBS Studio support' . ( linklens_sharing_live() ? '; file and folder transfer between phone and PC; text and link sharing' : '' ),
 		),
 		array(
 			'@type'      => 'FAQPage',
@@ -131,12 +135,19 @@ function linklens_customize( $wp_customize ) {
 		'linklens_repo'     => array( 'GitHub repository (owner/name)', '2kilobyte/LinkLens' ),
 		'linklens_contact'  => array( 'Contact email (optional)', 'support@timelinesoft.com' ),
 	);
+	$wp_customize->add_setting( 'linklens_sharing_live', array( 'default' => false, 'sanitize_callback' => 'wp_validate_boolean' ) );
+	$wp_customize->add_control( 'linklens_sharing_live', array( 'label' => 'File & link sharing is released (hides the “Coming in the next update” labels)', 'section' => 'linklens', 'type' => 'checkbox' ) );
 	foreach ( $fields as $id => $f ) {
 		$wp_customize->add_setting( $id, array( 'default' => $f[1], 'sanitize_callback' => 'linklens_sanitize_text' ) );
 		$wp_customize->add_control( $id, array( 'label' => $f[0], 'section' => 'linklens', 'type' => 'text' ) );
 	}
 }
 add_action( 'customize_register', 'linklens_customize' );
+
+function linklens_sharing_live() { return (bool) get_theme_mod( 'linklens_sharing_live', false ); }
+function linklens_sharing_soon_badge() {
+	return linklens_sharing_live() ? '' : '<span class="pill soon">Coming in the next update</span>';
+}
 
 function linklens_sanitize_text( $v ) { return trim( sanitize_text_field( $v ) ); }
 
