@@ -1,6 +1,15 @@
 // UI strings. English + Bengali.
 const STRINGS = {
   en: {
+    nav_screen: 'Screen share', screen_title: 'Phone screen', screen_sub: 'See your phone screen here, and use it in OBS, Zoom or Meet like a camera.',
+    screen_live: 'Your phone screen is live', fullscreen: 'Full screen', open_screen: 'Open screen view',
+    screen_off_hint: 'Not sharing right now. On the phone, pick Screen mode and tap Start.',
+    screen_how: 'Use it in OBS or a call',
+    screen_step1: 'On the phone, pick <b>Screen</b> and tap <b>Start</b>.',
+    screen_step2: 'In OBS add a <b>Video Capture Device</b> → <b>LinkLens Virtual Camera</b>. In Zoom or Meet pick the same camera.',
+    screen_step3: 'For the phone\'s sound add an <b>Audio Input Capture</b> → the LinkLens microphone (Windows: <b>CABLE Output</b>).',
+    screen_audio_tip: 'Phone sound needs Android 10 or newer. The picture is always 16:9; a tall phone screen sits on a soft blurred background.',
+    screen_obs_tip: 'It is also on the LinkLens Virtual Camera, ready for OBS and calls.',
     nav_share: 'Share', share_title: 'Share files & links', share_sub: 'Send links, text, files and whole folders between this PC and your phone. No size limit.',
     share_need_phone: 'Connect your phone to share. Open LinkLens on the phone (version 1.1 or newer) and connect to this PC.',
     text_links: 'Text & links', text_ph: 'Type or paste a link or text for your phone…', send: 'Send', open: 'Open',
@@ -62,6 +71,15 @@ const STRINGS = {
     toast_saved: 'Saved', toast_connected: 'connected', toast_disconnected: 'Phone disconnected',
   },
   bn: {
+    nav_screen: 'স্ক্রিন শেয়ার', screen_title: 'ফোনের স্ক্রিন', screen_sub: 'ফোনের স্ক্রিন এখানে দেখুন, আর OBS, Zoom বা Meet এ ক্যামেরার মতো ব্যবহার করুন।',
+    screen_live: 'ফোনের স্ক্রিন লাইভ', fullscreen: 'ফুল স্ক্রিন', open_screen: 'স্ক্রিন ভিউ খুলুন',
+    screen_off_hint: 'এখন স্ক্রিন শেয়ার হচ্ছে না। ফোনে Screen মোড বেছে Start চাপুন।',
+    screen_how: 'OBS বা কলে ব্যবহার',
+    screen_step1: 'ফোনে <b>Screen</b> বেছে <b>Start</b> চাপুন।',
+    screen_step2: 'OBS এ <b>Video Capture Device</b> → <b>LinkLens Virtual Camera</b> যোগ করুন। Zoom বা Meet এ একই ক্যামেরা বাছুন।',
+    screen_step3: 'ফোনের সাউন্ডের জন্য <b>Audio Input Capture</b> → LinkLens মাইক (Windows এ <b>CABLE Output</b>) যোগ করুন।',
+    screen_audio_tip: 'ফোনের সাউন্ডের জন্য Android 10 বা নতুন লাগবে। ছবি সবসময় 16:9; খাড়া স্ক্রিন হালকা ঝাপসা ব্যাকগ্রাউন্ডের ওপর দেখায়।',
+    screen_obs_tip: 'এটা LinkLens Virtual Camera তেও যাচ্ছে, OBS আর কলের জন্য তৈরি।',
     nav_share: 'শেয়ার', share_title: 'ফাইল ও লিংক শেয়ার', share_sub: 'এই পিসি আর ফোনের মধ্যে লিংক, টেক্সট, ফাইল ও পুরো ফোল্ডার পাঠান। কোনো সাইজ লিমিট নেই।',
     share_need_phone: 'শেয়ার করতে ফোন কানেক্ট করুন। ফোনে LinkLens (১.১ বা নতুন ভার্সন) খুলে এই পিসিতে কানেক্ট করুন।',
     text_links: 'টেক্সট ও লিংক', text_ph: 'ফোনে পাঠাতে লিংক বা টেক্সট লিখুন/পেস্ট করুন…', send: 'পাঠান', open: 'খুলুন',

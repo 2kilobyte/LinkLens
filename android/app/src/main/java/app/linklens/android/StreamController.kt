@@ -56,6 +56,8 @@ data class UiState(
     val speakerAvailable: Boolean = false,
     val resolution: String = "720p",
     val fps: Int = 30,
+    /** "landscape" / "portrait": the picture keeps that orientation whatever the phone does; "auto" follows the phone */
+    val orientation: String = "landscape",
     val camera: CameraState = CameraState(),
     val micMuted: Boolean = false,
     val micLevel: Float = 0f,
@@ -107,6 +109,7 @@ object StreamController : Connection.Listener {
                 resolution = prefs.resolution, fps = prefs.fps,
                 noiseSuppression = prefs.noiseSuppression, micGain = prefs.micGain,
                 speakerVolume = prefs.speakerVolume, phoneSound = prefs.phoneSound,
+                orientation = prefs.orientation,
             )
         }
         resetToFreeTier()
@@ -428,7 +431,14 @@ object StreamController : Connection.Listener {
     /** Clockwise rotation the PC should apply so the picture is upright. */
     private fun rotationHint(): Int {
         val cs = _state.value.camera
-        val dev = if (cs.facing == "front") -deviceRotation else deviceRotation
+        // Fixed orientations ignore how the phone is turned. "Landscape" = phone on its side with
+        // the top to the left, the usual way to hold a phone for video.
+        val held = when (_state.value.orientation) {
+            "portrait" -> 0
+            "auto" -> deviceRotation
+            else -> 270
+        }
+        val dev = if (cs.facing == "front") -held else held
         return ((cs.sensorOrientation + dev) % 360 + 360) % 360
     }
 
@@ -445,6 +455,7 @@ object StreamController : Connection.Listener {
                 }
                 if (snapped != deviceRotation) {
                     deviceRotation = snapped
+                    if (_state.value.orientation != "auto") return
                     val r = rotationHint()
                     if (r != lastSentRotation && _state.value.streaming) {
                         lastSentRotation = r
@@ -467,6 +478,12 @@ object StreamController : Connection.Listener {
     fun focusAt(x: Float, y: Float) = camera?.focusAt(x, y)
     fun autoFocus() = camera?.autoFocus()
     fun setMicMuted(m: Boolean) { mic?.muted = m; _state.update { it.copy(micMuted = m) } }
+    fun setOrientation(o: String) {
+        prefs.orientation = o
+        _state.update { it.copy(orientation = o) }
+        lastSentRotation = rotationHint()
+        sendConfig()
+    }
     fun setPhoneSound(on: Boolean) {
         prefs.phoneSound = on
         _state.update { it.copy(phoneSound = on) }
@@ -493,7 +510,7 @@ object StreamController : Connection.Listener {
     }
 
     override fun onSpeakerAudio(pcm: ByteArray) = speaker.push(pcm)
-    override fun onNeedKeyFrame() { camera?.requestKeyFrame(); screenStreamer?.requestKeyFrame() }
+    override fun onNeedKeyFrame() { camera?.onCongestion(); camera?.requestKeyFrame(); screenStreamer?.requestKeyFrame() }
 
     private fun startStatusLoop() {
         statusJob?.cancel()

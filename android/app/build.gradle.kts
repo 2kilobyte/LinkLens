@@ -23,7 +23,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = (prop("LINKLENS_VERSION_CODE").ifEmpty { "1" }).toInt()
-        versionName = prop("LINKLENS_VERSION_NAME").ifEmpty { "1.2.0" }
+        versionName = prop("LINKLENS_VERSION_NAME").ifEmpty { "1.2.1" }
 
         manifestPlaceholders["admobAppId"] = prop("LINKLENS_ADMOB_APP_ID")
         buildConfigField("String", "ADMOB_BANNER_ID", "\"${prop("LINKLENS_ADMOB_BANNER_ID")}\"")

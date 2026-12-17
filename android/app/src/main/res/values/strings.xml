@@ -146,4 +146,11 @@
     <string name="phone_sound">Phone sound</string>
     <string name="phone_sound_sub">Send what the phone plays (games, videos, music) to the PC, mixed with the mic. Some apps don\'t allow it.</string>
     <string name="phone_sound_old">Needs Android 10 or newer</string>
+    <string name="orientation">Picture orientation</string>
+    <string name="orient_landscape">Landscape</string>
+    <string name="orient_portrait">Portrait</string>
+    <string name="orient_auto">Auto-rotate</string>
+    <string name="orient_hint_landscape">Locked: the picture stays landscape (16:9) even if the phone turns. Hold the phone on its side, top to the left.</string>
+    <string name="orient_hint_portrait">Locked: for a phone standing upright. The PC shows the middle of the picture in 16:9.</string>
+    <string name="orient_hint_auto">The picture turns when you turn the phone.</string>
 </resources>

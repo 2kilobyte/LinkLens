@@ -1,6 +1,6 @@
 mod audio;
 mod config;
-mod frame;
+pub mod frame;
 mod net;
 mod protocol;
 mod server;
@@ -272,6 +272,7 @@ pub fn start_core(
         vcam_size: Mutex::new((settings.vcam_width.max(320), settings.vcam_height.max(240))),
         phone_rotation: Default::default(),
         auto_rotate: AtomicBool::new(settings.auto_rotate),
+        screen: AtomicBool::new(false),
     });
     let (video_tx, video_rx) = video::channel();
     let listener = server::bind(settings.port)?;

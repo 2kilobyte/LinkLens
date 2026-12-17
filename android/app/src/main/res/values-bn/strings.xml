@@ -133,4 +133,11 @@
     <string name="phone_sound">ফোনের সাউন্ড</string>
     <string name="phone_sound_sub">ফোনে যা বাজে (গেম, ভিডিও, গান) তা পিসিতে পাঠায়, মাইকের সাথে মিশিয়ে। কিছু অ্যাপ এটা করতে দেয় না।</string>
     <string name="phone_sound_old">Android 10 বা নতুন লাগবে</string>
+    <string name="orientation">ছবির দিক</string>
+    <string name="orient_landscape">আড়াআড়ি</string>
+    <string name="orient_portrait">খাড়া</string>
+    <string name="orient_auto">অটো-রোটেট</string>
+    <string name="orient_hint_landscape">লক করা: ফোন ঘোরালেও ছবি আড়াআড়ি (16:9) থাকবে। ফোনটা কাত করে ধরুন, উপরের অংশ বাঁ দিকে।</string>
+    <string name="orient_hint_portrait">লক করা: ফোন খাড়া করে রাখার জন্য। পিসিতে ছবির মাঝের অংশ 16:9 এ দেখাবে।</string>
+    <string name="orient_hint_auto">ফোন ঘোরালে ছবিও ঘুরবে।</string>
 </resources>

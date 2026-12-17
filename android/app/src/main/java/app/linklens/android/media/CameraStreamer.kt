@@ -147,6 +147,40 @@ class CameraStreamer(
         repeat(triggerAf = true)
     }
 
+    // ---------- Adaptive bitrate: back off when the network drops frames, recover slowly ----------
+    private var targetBitrate = 0
+    private var currentBitrate = 0
+    private var lastCongestion = 0L
+
+    /** The connection had to drop frames: lower the bitrate (down to 35 % of the target). */
+    fun onCongestion() = codecHandler.post {
+        if (targetBitrate == 0) return@post
+        lastCongestion = System.currentTimeMillis()
+        setBitrate(maxOf((currentBitrate * 0.7).toInt(), (targetBitrate * 0.35).toInt()))
+    }
+
+    private val recover = object : Runnable {
+        override fun run() {
+            if (targetBitrate > 0 && currentBitrate < targetBitrate && System.currentTimeMillis() - lastCongestion > 4000) {
+                setBitrate(minOf(targetBitrate, (currentBitrate * 1.15).toInt()))
+            }
+            codecHandler.postDelayed(this, 2000)
+        }
+    }
+
+    private fun setBitrate(b: Int) {
+        if (b == currentBitrate) return
+        currentBitrate = b
+        runCatching { codec?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, b) }) }
+    }
+
+    private fun cbrSupported(): Boolean = runCatching {
+        android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos
+            .firstOrNull { it.isEncoder && it.supportedTypes.any { t -> t.equals(MediaFormat.MIMETYPE_VIDEO_AVC, true) } }
+            ?.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC)?.encoderCapabilities
+            ?.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR) == true
+    }.getOrDefault(false)
+
     fun requestKeyFrame() = codecHandler.post {
         runCatching {
             codec?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) })
@@ -155,11 +189,29 @@ class CameraStreamer(
 
     // ---------- Internals ----------
 
-    private fun cameraIdFor(facing: String): String? {
+    /**
+     * First camera facing the right way. When 60 FPS is wanted, prefer a camera of that side that
+     * offers it: on many phones only one of the back camera ids lists a 60 FPS range.
+     */
+    private fun cameraIdFor(facing: String, wantSixty: Boolean = false): String? {
         val want = if (facing == "front") CameraCharacteristics.LENS_FACING_FRONT else CameraCharacteristics.LENS_FACING_BACK
-        return manager.cameraIdList.firstOrNull { id ->
-            manager.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING) == want
-        } ?: manager.cameraIdList.firstOrNull()
+        val ids = manager.cameraIdList.filter { id ->
+            runCatching { manager.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING) == want }.getOrDefault(false)
+        }
+        if (wantSixty) {
+            ids.firstOrNull { id ->
+                runCatching {
+                    manager.getCameraCharacteristics(id).get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES).orEmpty().any { it.upper >= 60 }
+                }.getOrDefault(false)
+            }?.let { return it }
+        }
+        return ids.firstOrNull() ?: manager.cameraIdList.firstOrNull()
+    }
+
+    /** Highest frame rate the camera can deliver to the encoder at this size. */
+    private fun maxFpsAt(map: android.hardware.camera2.params.StreamConfigurationMap, size: Size): Int {
+        val minNs = runCatching { map.getOutputMinFrameDuration(MediaCodec::class.java, size) }.getOrDefault(0L)
+        return if (minNs > 0) (1_000_000_000L / minNs).toInt() else 30
     }
 
     private fun closeAll() {
@@ -183,7 +235,7 @@ class CameraStreamer(
     private fun restart() {
         closeAll()
         val gen = generation
-        val id = cameraIdFor(reqFacing)
+        val id = cameraIdFor(reqFacing, wantSixty = reqFps >= 60)
         if (id == null) {
             publish(state.copy(error = "No camera", running = false)); return
         }
@@ -193,7 +245,7 @@ class CameraStreamer(
         val encSizes = map.getOutputSizes(MediaCodec::class.java).orEmpty().toList()
         val size = chooseSize(encSizes, reqWidth, reqHeight)
         val fpsRanges = c.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES).orEmpty()
-        val sixty = fpsRanges.any { it.upper >= 60 }
+        val sixty = fpsRanges.any { it.upper >= 60 } && maxFpsAt(map, size) >= 59
         val fps = if (reqFps >= 60 && sixty) 60 else 30
         val zoomMax = if (Build.VERSION.SDK_INT >= 30) {
             c.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE)?.upper ?: 1f
@@ -262,13 +314,14 @@ class CameraStreamer(
 
     private fun bitrateFor(w: Int, h: Int, fps: Int): Int {
         val px = w.toLong() * h
+        // Enough for a clean picture, low enough that home Wi-Fi does not queue up frames.
         val base = when {
-            px >= 3840L * 2160 -> 35_000_000
-            px >= 1920L * 1080 -> 12_000_000
-            px >= 1280L * 720 -> 6_000_000
-            else -> 3_000_000
+            px >= 3840L * 2160 -> 20_000_000
+            px >= 1920L * 1080 -> 8_000_000
+            px >= 1280L * 720 -> 4_500_000
+            else -> 2_500_000
         }
-        return if (fps >= 60) (base * 1.5).toInt() else base
+        return if (fps >= 60) (base * 1.4).toInt() else base
     }
 
     private fun setupEncoder(w: Int, h: Int, fps: Int) {
@@ -278,7 +331,8 @@ class CameraStreamer(
             setInteger(MediaFormat.KEY_BIT_RATE, bitrateFor(w, h, fps))
             setInteger(MediaFormat.KEY_FRAME_RATE, fps)
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2)
-            setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR)
+            setInteger(MediaFormat.KEY_BITRATE_MODE, if (cbrSupported()) MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR else MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR)
+            setInteger(MediaFormat.KEY_OPERATING_RATE, fps)
             setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 100_000L)
             setInteger(MediaFormat.KEY_PRIORITY, 0) // real-time
             if (Build.VERSION.SDK_INT >= 30) setInteger(MediaFormat.KEY_LATENCY, 1)
@@ -323,6 +377,8 @@ class CameraStreamer(
             }
             override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) {}
         }
+        targetBitrate = bitrateFor(w, h, fps); currentBitrate = targetBitrate
+        codecHandler.removeCallbacks(recover); codecHandler.postDelayed(recover, 2000)
         c.setCallback(callback, codecHandler)
         try {
             c.configure(format(true), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)

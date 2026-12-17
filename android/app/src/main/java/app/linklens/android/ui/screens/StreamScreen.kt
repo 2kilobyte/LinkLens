@@ -3,8 +3,9 @@ package app.linklens.android.ui.screens
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
-import android.view.SurfaceHolder
-import android.view.SurfaceView
+import android.graphics.SurfaceTexture
+import android.view.Surface
+import android.view.TextureView
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,6 +36,7 @@ import androidx.compose.material.icons.Icons
 import app.linklens.android.ui.IconTile
 import android.media.projection.MediaProjectionManager
 import androidx.compose.material.icons.rounded.ScreenShare
+import androidx.compose.material.icons.rounded.ScreenRotation
 import app.linklens.android.ui.ListRow
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Share
@@ -244,6 +248,24 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
                             Spacer(Modifier.width(8.dp))
                             ChoiceChip("60", state.fps == 60, locked = state.fps != 60, modifier = Modifier.width(80.dp)) { gated(state.fps == 60) { StreamController.setQuality(fps = 60) } }
                         }
+                        if (state.webcam) {
+                            Spacer(Modifier.height(12.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.ScreenRotation, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.orientation))
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ChoiceChip(stringResource(R.string.orient_landscape), state.orientation == "landscape", modifier = Modifier.weight(1f)) { StreamController.setOrientation("landscape") }
+                                ChoiceChip(stringResource(R.string.orient_portrait), state.orientation == "portrait", modifier = Modifier.weight(1f)) { StreamController.setOrientation("portrait") }
+                                ChoiceChip(stringResource(R.string.orient_auto), state.orientation == "auto", modifier = Modifier.weight(1f)) { StreamController.setOrientation("auto") }
+                            }
+                            Text(
+                                stringResource(when (state.orientation) { "portrait" -> R.string.orient_hint_portrait; "auto" -> R.string.orient_hint_auto; else -> R.string.orient_hint_landscape }),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
+                            )
+                        }
                         if (state.webcam && state.fps == 60 && state.camera.width > 0 && !state.camera.fps60Supported) {
                             Text(stringResource(R.string.not_supported_60), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
                         }
@@ -376,47 +398,56 @@ private fun SliderRow(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
     }
 }
 
+/**
+ * What the PC receives. "Landscape" lock: the phone is on its side, so a tall box on the (portrait)
+ * phone screen is a wide 16:9 picture in the room. Otherwise the PC crops the middle 16:9 band,
+ * and the preview shows that same band. No black bars either way.
+ */
 @Composable
 private fun Preview(state: UiState) {
     val cam = state.camera
-    val aspect = if (cam.width > 0 && cam.height > 0) cam.height.toFloat() / cam.width else 9f / 16f
-    Box(
-        Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF05070F)),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (state.streaming && cam.running) {
-            Box(Modifier.height(300.dp).aspectRatio(aspect)) {
+    val landscape = state.orientation == "landscape"
+    val live = state.streaming && cam.running
+    val shape = RoundedCornerShape(20.dp)
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val boxMod = if (landscape) Modifier.height(320.dp).aspectRatio(9f / 16f) else Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+        BoxWithConstraints(boxMod.clip(shape).background(Color(0xFF05070F)), contentAlignment = Alignment.Center) {
+            if (live) {
+                // The camera picture is 9:16 on the portrait screen; fill the box and crop the rest.
+                val contentMod = if (landscape) Modifier.fillMaxSize() else Modifier.requiredSize(maxWidth, maxWidth * 16f / 9f)
                 AndroidView(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = contentMod,
                     factory = { ctx ->
-                        SurfaceView(ctx).apply {
-                            holder.addCallback(object : SurfaceHolder.Callback {
-                                override fun surfaceCreated(h: SurfaceHolder) {
+                        TextureView(ctx).apply {
+                            surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                                override fun onSurfaceTextureAvailable(st: SurfaceTexture, width: Int, height: Int) {
                                     val size = StreamController.previewSize()
-                                    h.setFixedSize(size.width, size.height)
+                                    st.setDefaultBufferSize(size.width, size.height)
+                                    StreamController.setPreviewSurface(Surface(st), size)
                                 }
-                                override fun surfaceChanged(h: SurfaceHolder, format: Int, width: Int, height: Int) {
-                                    val size = StreamController.previewSize()
-                                    if (width == size.width && height == size.height) StreamController.setPreviewSurface(h.surface, size)
+                                override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, width: Int, height: Int) {}
+                                override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                                    StreamController.setPreviewSurface(null, null)
+                                    return true
                                 }
-                                override fun surfaceDestroyed(h: SurfaceHolder) { StreamController.setPreviewSurface(null, null) }
-                            })
+                                override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
+                            }
                         }
                     },
                 )
-            }
-            Row(Modifier.align(Alignment.TopStart).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.live), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Live).padding(horizontal = 8.dp, vertical = 3.dp))
-                Text("${cam.height}p${cam.fps}", color = Color.White, fontSize = 11.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = .55f)).padding(horizontal = 8.dp, vertical = 3.dp))
-            }
-        } else {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                Icon(Icons.Rounded.Computer, null, tint = Color(0xFF64748B), modifier = Modifier.size(40.dp))
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.preview_hint), color = Color(0xFF94A3B8), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
-                cam.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                Row(Modifier.align(Alignment.TopStart).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.live), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp,
+                        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Live).padding(horizontal = 8.dp, vertical = 3.dp))
+                    Text("${minOf(cam.width, cam.height)}p${cam.fps}", color = Color.White, fontSize = 11.sp,
+                        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = .55f)).padding(horizontal = 8.dp, vertical = 3.dp))
+                }
+            } else {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+                    Icon(Icons.Rounded.Computer, null, tint = Color(0xFF64748B), modifier = Modifier.size(40.dp))
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.preview_hint), color = Color(0xFF94A3B8), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
+                    cam.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                }
             }
         }
     }

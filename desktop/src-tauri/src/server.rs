@@ -321,6 +321,7 @@ fn handle(
             ptype::CONFIG => {
                 let cfg: StreamConfig = serde_json::from_slice(&pkt.payload).unwrap_or_default();
                 core.video.phone_rotation.store(cfg.video.rotation % 360, Ordering::Relaxed);
+                core.video.screen.store(cfg.video.facing == "screen", Ordering::Relaxed);
                 apply_config(&core, &cfg, &mut media, &tx);
                 if !cfg.video.enabled {
                     let _ = core.video_tx.try_send(VideoMsg::Idle);
@@ -334,6 +335,14 @@ fn handle(
                 let key = pkt.flags & protocol::FLAG_KEYFRAME != 0;
                 if waiting_key && !key {
                     core.video.stats.dropped.fetch_add(1, Ordering::Relaxed);
+                    continue;
+                }
+                // More than a few frames waiting for the decoder means we are falling behind:
+                // skip to the next key frame instead of letting delay build up.
+                if !key && core.video_tx.len() >= 4 {
+                    core.video.stats.dropped.fetch_add(1, Ordering::Relaxed);
+                    waiting_key = true;
+                    core.video.want_keyframe.store(true, Ordering::Relaxed);
                     continue;
                 }
                 match core.video_tx.try_send(VideoMsg::Frame { data: pkt.payload, key }) {

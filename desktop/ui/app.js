@@ -68,7 +68,7 @@ function render() {
   } else {
     $('#onboard').classList.add('hidden');
   }
-  const pages = { home: pageHome, share: pageShare, camera: pageCamera, audio: pageAudio, setup: pageSetup, obs: pageObs, settings: pageSettings };
+  const pages = { home: pageHome, screen: pageScreen, share: pageShare, camera: pageCamera, audio: pageAudio, setup: pageSetup, obs: pageObs, settings: pageSettings };
   // Keep a half-typed message when the page re-renders
   const ta = $('#shareText');
   const draft = ta ? ta.value : null;
@@ -80,6 +80,7 @@ function render() {
 function renderSidebar() {
   const nav = [
     ['home', 'home', t('nav_home')],
+    ['screen', 'monitor', t('nav_screen')],
     ['share', 'share', t('nav_share')],
     ['camera', 'camera', t('nav_camera')],
     ['audio', 'mic', t('nav_audio')],
@@ -90,7 +91,7 @@ function renderSidebar() {
   const sess = S.state.session;
   const needsSetup = !S.state.vcam.ready || !S.state.audio.mic_ready;
   $('#nav').innerHTML = nav
-    .map(([id, ic, label]) => `<button class="nav-btn ${S.page === id ? 'active' : ''}" data-nav="${id}">${icon(ic)}<span style="flex:1">${label}</span>${id === 'setup' && needsSetup ? '<span class="dot wait"></span>' : ''}${id === 'share' && S.unread ? `<span class="badge-count">${S.unread}</span>` : ''}</button>`)
+    .map(([id, ic, label]) => `<button class="nav-btn ${S.page === id ? 'active' : ''}" data-nav="${id}">${icon(ic)}<span style="flex:1">${label}</span>${id === 'setup' && needsSetup ? '<span class="dot wait"></span>' : ''}${id === 'share' && S.unread ? `<span class="badge-count">${S.unread}</span>` : ''}${id === 'screen' && isScreen() ? '<span class="dot on"></span>' : ''}</button>`)
     .join('');
   $('#conn').innerHTML = sess
     ? `<span class="dot on"></span><div><b>${esc(sess.device_name)}</b><div class="muted small">${t('status_connected')}</div></div>`
@@ -140,6 +141,58 @@ function statsRow() {
     <div class="stat"><b>${lat}</b><span>${t('stats_latency')}</span></div>
     <div class="stat"><b>${bat}</b><span>${t('stats_battery')}</span></div>
   </div>`;
+}
+
+/** The phone is sharing its screen (not the camera). */
+function isScreen() {
+  const sess = S.state && S.state.session;
+  const v = sess && sess.config && sess.config.video;
+  return !!(v && v.enabled && v.facing === 'screen');
+}
+
+function goFullscreen() {
+  const el = document.querySelector('.preview');
+  if (el && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+}
+
+function screenCard() {
+  return `<div class="card screen-card">
+    <div class="row between">
+      <h3 style="margin:0">${icon('monitor')} ${t('screen_live')}</h3>
+      <div class="row">
+        <button class="btn sm" data-fullscreen>${icon('external', 14)} ${t('fullscreen')}</button>
+        <button class="btn sm primary" data-nav-go="screen">${t('open_screen')}</button>
+      </div>
+    </div>
+    <p class="muted small" style="margin:8px 0 0">${t('screen_obs_tip')}</p>
+  </div>`;
+}
+
+function pageScreen() {
+  const on = isScreen();
+  return `
+    <h1 class="page-title">${t('screen_title')}</h1>
+    <p class="page-sub">${t('screen_sub')}</p>
+    <div class="grid two">
+      <div class="card">${previewBox()}${statsRow()}
+        <div class="row" style="margin-top:12px;justify-content:flex-end">
+          <button class="btn" data-fullscreen ${on ? '' : 'disabled'}>${icon('external', 16)} ${t('fullscreen')}</button>
+        </div>
+      </div>
+      <div class="grid" style="align-content:start">
+        ${on ? '' : `<div class="tip" style="margin:0">${icon('phone')}<div>${t('screen_off_hint')}</div></div>`}
+        <div class="card">
+          <h3>${icon('layers')} ${t('screen_how')}</h3>
+          <ol class="steps">
+            <li><span class="num">1</span><div>${t('screen_step1')}</div></li>
+            <li><span class="num">2</span><div>${t('screen_step2')}</div></li>
+            <li><span class="num">3</span><div>${t('screen_step3')}</div></li>
+          </ol>
+          <p class="muted small" style="margin:6px 0 0">${t('screen_audio_tip')}</p>
+        </div>
+        ${outputsCard()}
+      </div>
+    </div>`;
 }
 
 function previewBox() {
@@ -209,9 +262,10 @@ function pageHome() {
       </div>
       <button class="btn danger" id="disconnect">${icon('power', 16)} ${t('disconnect')}</button>
     </div>
+    ${isScreen() ? screenCard() : ''}
     <div class="grid two">
       <div class="card">${previewBox()}${statsRow()}</div>
-      <div class="grid" style="align-content:start">${outputsCard()}${quickControls()}</div>
+      <div class="grid" style="align-content:start">${outputsCard()}${isScreen() ? '' : quickControls()}</div>
     </div>`;
 }
 
@@ -452,10 +506,13 @@ function pageShare() {
             </div>
           </div>
           <div class="muted small" style="margin-top:14px">${t('save_to')}</div>
-          <div class="code"><span class="ellipsis">${esc(x.receive_dir)}</span>
-            <span class="row" style="flex-wrap:nowrap">
-              <button class="btn sm" id="openRecv">${icon('folder', 14)} ${t('open_folder')}</button>
-              <button class="btn sm" id="changeRecv">${t('change')}</button></span></div>
+          <div class="recv">
+            <div class="code recv-path" title="${esc(x.receive_dir)}">${icon('folder', 14)}<span class="ellipsis">${esc(x.receive_dir)}</span></div>
+            <div class="recv-btns">
+              <button class="btn sm" id="openRecv">${icon('external', 14)} ${t('open_folder')}</button>
+              <button class="btn sm" id="changeRecv">${icon('settings', 14)} ${t('change')}</button>
+            </div>
+          </div>
         </div>
         <div class="card">
           <div class="row between"><h3 style="margin:0">${icon('activity')} ${t('transfers')}</h3>
@@ -651,6 +708,7 @@ function bindPage() {
   root.querySelectorAll('[data-rot]').forEach((b) => (b.onclick = () => saveSettings({ rotation: Number(b.dataset.rot) }, true)));
   root.querySelectorAll('[data-rotate]').forEach((b) => (b.onclick = () => saveSettings({ rotation: (S.state.settings.rotation + 90) % 360 }, true)));
   root.querySelectorAll('[data-nav-go]').forEach((b) => (b.onclick = () => { S.page = b.dataset.navGo; render(); }));
+  root.querySelectorAll('[data-fullscreen]').forEach((b) => (b.onclick = goFullscreen));
   root.querySelectorAll('[data-forget]').forEach((b) => (b.onclick = async () => { S.state = await invoke('forget_device', { id: b.dataset.forget }); render(); }));
   root.querySelectorAll('[data-onboard-again]').forEach((b) => (b.onclick = () => saveSettings({ onboarding_done: false }, true)));
   const dc = $('#disconnect');

@@ -261,3 +261,15 @@ textarea:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
 .xfer.failed .bar i, .xfer.cancelled .bar i { background: var(--muted); }
 .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .badge-count { background: var(--primary); color: #fff; border-radius: 99px; font-size: 11px; font-weight: 700; padding: 1px 7px; }
+
+/* Received-files folder: path on its own line, buttons below (never squeezed) */
+.recv { display: grid; gap: 8px; }
+.recv-path { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.recv-path .ellipsis { min-width: 0; flex: 1; }
+.recv-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.recv-btns .btn { flex: 1 1 140px; justify-content: center; }
+.btn { white-space: nowrap; }
+.screen-card { margin-bottom: 18px; border-color: var(--primary); }
+.preview:fullscreen { border-radius: 0; background: #000; }
+@media (max-width: 900px) { .stats { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 520px) { .stats { grid-template-columns: repeat(2, 1fr); } }

@@ -41,6 +41,11 @@ class Prefs(context: Context) {
         get() = sp.getString("facing", "back") ?: "back"
         set(v) = sp.edit().putString("facing", v).apply()
 
+    /** How the webcam picture is turned: "landscape" (fixed, default), "portrait" (fixed) or "auto". */
+    var orientation: String
+        get() = sp.getString("orientation", "landscape") ?: "landscape"
+        set(v) = sp.edit().putString("orientation", v).apply()
+
     var phoneSound: Boolean
         get() = sp.getBoolean("phone_sound", true)
         set(v) = sp.edit().putBoolean("phone_sound", v).apply()
