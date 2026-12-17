@@ -30,6 +30,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import app.linklens.android.ui.ListRow
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Brightness6
 import androidx.compose.material.icons.rounded.Cameraswitch
 import androidx.compose.material.icons.rounded.CenterFocusStrong
@@ -94,7 +97,7 @@ import app.linklens.android.ui.theme.Live
 import app.linklens.android.ui.theme.Ok
 
 @Composable
-fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, onSettings: () -> Unit) {
+fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, onSettings: () -> Unit, onShare: () -> Unit) {
     val ctx = LocalContext.current
     var dimmed by remember { mutableStateOf(false) }
     var unlockFor by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -134,6 +137,7 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
                         )
                     }
                 }
+                IconButton(onClick = onShare) { Icon(Icons.Rounded.Share, stringResource(R.string.share), tint = MaterialTheme.colorScheme.onBackground) }
                 IconButton(onClick = onSettings) { Icon(Icons.Rounded.Settings, stringResource(R.string.settings), tint = MaterialTheme.colorScheme.onBackground) }
                 IconButton(onClick = onDisconnect) { Icon(Icons.Rounded.LinkOff, stringResource(R.string.disconnect), tint = MaterialTheme.colorScheme.error) }
             }
@@ -153,6 +157,13 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
                     ModeTile(Icons.AutoMirrored.Rounded.VolumeUp, stringResource(R.string.mode_speaker), state.speaker, Modifier.weight(1f)) { StreamController.setModes(speaker = !state.speaker) }
                 }
                 Spacer(Modifier.height(12.dp))
+
+                // Files, folders, text & links
+                SectionCard(Modifier.padding(bottom = 12.dp)) {
+                    ListRow(Icons.Rounded.Share, stringResource(R.string.share_card), stringResource(R.string.share_card_sub), onClick = onShare) {
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
+                    }
+                }
 
                 // Quality
                 if (state.webcam) {

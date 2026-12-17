@@ -27,6 +27,14 @@ object Proto {
     const val PONG = 0x41
     const val BYE = 0x7F
 
+    // Sharing connection (HELLO "purpose":"transfer")
+    const val CLIP_TEXT = 0x50
+    const val FILE_BEGIN = 0x51
+    const val FILE_CHUNK = 0x52
+    const val FILE_END = 0x53
+    const val FILE_CANCEL = 0x55
+    const val CHUNK_SIZE = 512 * 1024
+
     const val FLAG_KEYFRAME = 0x01
 
     fun nowUs(): Long = System.currentTimeMillis() * 1000L

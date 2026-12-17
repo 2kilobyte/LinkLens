@@ -42,3 +42,24 @@ Every message is one packet. All integers are big-endian.
 2. PC checks the PIN (or the trusted device list) and answers `WELCOME`. On failure `ok=false` and the socket is closed.
 3. Phone sends `CONFIG`, then media. It may send `CONFIG` again at any time (e.g. resolution change) followed by a new `VIDEO_CONFIG` and key frame.
 4. Phone drops video (never audio) when its send queue backs up and resumes on the next key frame.
+
+## Sharing connection (files, folders, text and links)
+
+Since app version 1.1 the phone opens a **second** TCP connection to the same port for sharing,
+so large files never delay video or audio. It sends `HELLO` with the extra field
+`"purpose":"transfer"`; authentication is the same as for the media session (trusted device,
+PIN or USB). The media `WELCOME` contains `"transfer": true` when the PC supports it.
+Either side may send at any time; files are sent one after another.
+
+| Type | Dir | Payload |
+|---|---|---|
+| `0x50 CLIP_TEXT` | both | JSON `{text}`: a link or any text |
+| `0x51 FILE_BEGIN` | both | JSON `{id, batch, path, size, batch_name, batch_files, batch_bytes}`. `path` is relative and uses `/` (e.g. `Photos/2024/a.jpg` when a folder is sent) |
+| `0x52 FILE_CHUNK` | both | Raw bytes of the current file (at most 1 MiB each) |
+| `0x53 FILE_END` | both | JSON `{id}`; the receiver checks that exactly `size` bytes arrived |
+| `0x55 FILE_CANCEL` | both | JSON `{batch, reason?}`. From the sender: drop the partial file. From the receiver: stop sending that batch |
+| `0x40 PING` / `0x41 PONG` | both | keepalive (every 3 s) |
+
+Receivers write to a temporary file and only keep it after `FILE_END`; path components are
+sanitised (`..`, absolute paths and characters invalid on Windows are removed). The PC saves to
+`Downloads/LinkLens` (changeable), the phone to `Download/LinkLens`.

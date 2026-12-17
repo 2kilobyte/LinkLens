@@ -27,11 +27,17 @@ import app.linklens.android.net.PcTarget
 import app.linklens.android.ui.screens.HomeScreen
 import app.linklens.android.ui.screens.OnboardingScreen
 import app.linklens.android.ui.screens.SettingsScreen
+import app.linklens.android.ui.screens.ShareScreen
+import app.linklens.android.share.Sharing
+import android.net.Uri
+import android.os.Build
 import app.linklens.android.ui.screens.StreamScreen
 import app.linklens.android.ui.theme.LinkLensTheme
 
 class MainActivity : ComponentActivity() {
     private val pendingTarget = mutableStateOf<PcTarget?>(null)
+    /** Opened from another app's Share menu */
+    private val openShare = mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -47,6 +53,7 @@ class MainActivity : ComponentActivity() {
                 val state by StreamController.state.collectAsState()
                 var onboarded by remember { mutableStateOf(prefs.onboardingDone) }
                 var showSettings by remember { mutableStateOf(false) }
+                var showShare by openShare
                 val target by pendingTarget
 
                 // Connect from a linklens:// link (system camera QR scan)
@@ -66,10 +73,12 @@ class MainActivity : ComponentActivity() {
                 val screen = when {
                     !onboarded -> "onboarding"
                     showSettings -> "settings"
+                    showShare -> "share"
                     state.phase == Phase.Connected || state.reconnecting -> "stream"
                     else -> "home"
                 }
                 BackHandler(enabled = showSettings) { showSettings = false }
+                BackHandler(enabled = showShare && !showSettings) { showShare = false }
 
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
                 AnimatedContent(targetState = screen, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "screen") { s ->
@@ -80,6 +89,7 @@ class MainActivity : ComponentActivity() {
                             Ads.init(this@MainActivity)
                         })
                         "settings" -> SettingsScreen(activity = this@MainActivity, onBack = { showSettings = false })
+                        "share" -> ShareScreen(connected = state.phase == Phase.Connected, onBack = { showShare = false })
                         "stream" -> StreamScreen(
                             activity = this@MainActivity,
                             state = state,
@@ -88,6 +98,7 @@ class MainActivity : ComponentActivity() {
                                 Ads.maybeShowAfterDisconnect(this@MainActivity, prefs.lastInterstitialAt) { prefs.lastInterstitialAt = it }
                             },
                             onSettings = { showSettings = true },
+                            onShare = { showShare = true },
                         )
                         else -> HomeScreen(state = state, onSettings = { showSettings = true })
                     }
@@ -103,7 +114,40 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        val data = intent?.dataString ?: return
+        intent ?: return
+        when (intent.action) {
+            Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE -> {
+                handleShareIntent(intent)
+                return
+            }
+        }
+        val data = intent.dataString ?: return
         PcTarget.fromUri(data)?.let { pendingTarget.value = it }
+    }
+
+    /** Something shared into LinkLens from another app: send it to the PC (now or once connected). */
+    private fun handleShareIntent(intent: Intent) {
+        val uris = mutableListOf<Uri>()
+        if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
+            val list = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            else @Suppress("DEPRECATION") intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
+            list?.let { uris.addAll(it) }
+        } else {
+            val u = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            else @Suppress("DEPRECATION") intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+            u?.let { uris.add(it) }
+        }
+        if (uris.isEmpty() && intent.clipData != null) {
+            val cd = intent.clipData!!
+            for (i in 0 until cd.itemCount) cd.getItemAt(i).uri?.let { uris.add(it) }
+        }
+        if (uris.isNotEmpty()) {
+            Sharing.sendUris(uris)
+        } else {
+            val text = listOfNotNull(intent.getStringExtra(Intent.EXTRA_SUBJECT), intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString())
+                .filter { it.isNotBlank() }.distinct().joinToString("\n")
+            if (text.isNotBlank()) Sharing.sendText(text)
+        }
+        openShare.value = true
     }
 }

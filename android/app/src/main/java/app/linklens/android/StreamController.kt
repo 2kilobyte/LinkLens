@@ -18,6 +18,7 @@ import app.linklens.android.net.AuthException
 import app.linklens.android.net.Connection
 import app.linklens.android.net.PcTarget
 import app.linklens.android.net.Proto
+import app.linklens.android.share.Sharing
 import app.linklens.android.util.Prefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -86,6 +87,7 @@ object StreamController : Connection.Listener {
         if (::app.isInitialized) return
         app = context.applicationContext
         prefs = Prefs(app)
+        Sharing.init(app)
         _state.update {
             it.copy(
                 webcam = prefs.webcam, mic = prefs.mic, speaker = prefs.speaker,
@@ -128,6 +130,8 @@ object StreamController : Connection.Listener {
                     )
                 }
                 startStatusLoop()
+                // Second connection for files, folders, text and links
+                Sharing.open(saved, c.host, pin, hello, c.welcome.optBoolean("transfer", false))
                 if (_state.value.streaming) applyMedia() // resumed after reconnect
             } catch (e: AuthException) {
                 _state.update {
@@ -156,6 +160,7 @@ object StreamController : Connection.Listener {
         stopStreaming()
         conn?.close(null)
         conn = null
+        Sharing.close()
         statusJob?.cancel()
         _state.update { it.copy(phase = Phase.Idle, streaming = false, reconnecting = false) }
         resetToFreeTier()
@@ -163,6 +168,7 @@ object StreamController : Connection.Listener {
 
     override fun onClosed(reason: String?) {
         conn = null
+        Sharing.close()
         statusJob?.cancel()
         val wasStreaming = _state.value.streaming
         if (userDisconnect) return
