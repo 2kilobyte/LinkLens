@@ -23,13 +23,13 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = (prop("LINKLENS_VERSION_CODE").ifEmpty { "1" }).toInt()
-        versionName = prop("LINKLENS_VERSION_NAME").ifEmpty { "1.0.0" }
+        versionName = prop("LINKLENS_VERSION_NAME").ifEmpty { "1.1.0" }
 
         manifestPlaceholders["admobAppId"] = prop("LINKLENS_ADMOB_APP_ID")
         buildConfigField("String", "ADMOB_BANNER_ID", "\"${prop("LINKLENS_ADMOB_BANNER_ID")}\"")
         buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"${prop("LINKLENS_ADMOB_INTERSTITIAL_ID")}\"")
         buildConfigField("String", "ADMOB_REWARDED_ID", "\"${prop("LINKLENS_ADMOB_REWARDED_ID")}\"")
-        buildConfigField("String", "DOWNLOAD_URL", "\"${prop("LINKLENS_DOWNLOAD_URL").ifEmpty { "https://github.com/linklens/linklens/releases/latest" }}\"")
+        buildConfigField("String", "DOWNLOAD_URL", "\"${prop("LINKLENS_DOWNLOAD_URL").ifEmpty { "https://linklens.timelinesoft.com/" }}\"")
     }
 
     signingConfigs {

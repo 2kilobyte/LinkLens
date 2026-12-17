@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.LinkLens" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/ll_bg</item>
+        <!-- We draw our own dark theme; stop OEM "force dark" from re-colouring parts of it -->
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
+    </style>
+    <style name="Theme.LinkLens.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/ll_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ll_primary</item>
+        <item name="postSplashScreenTheme">@style/Theme.LinkLens</item>
+    </style>
+</resources>

@@ -2,7 +2,6 @@ package app.linklens.android.ui.screens
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,7 +34,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -105,13 +103,13 @@ fun HomeScreen(state: UiState, onSettings: () -> Unit) {
                 AppLogo(40)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
                     Text(stringResource(R.string.tagline), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                IconButton(onClick = onSettings) { Icon(Icons.Rounded.Settings, stringResource(R.string.settings)) }
+                IconButton(onClick = onSettings) { Icon(Icons.Rounded.Settings, stringResource(R.string.settings), tint = MaterialTheme.colorScheme.onBackground) }
             }
 
-            Text(stringResource(R.string.connect_title), style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.connect_title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
             Text(stringResource(R.string.connect_sub), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
 
             // Big QR button
@@ -172,12 +170,13 @@ fun HomeScreen(state: UiState, onSettings: () -> Unit) {
             }
 
             Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = { manual = true }, modifier = Modifier.weight(1f).height(52.dp)) {
-                    Icon(Icons.Rounded.Edit, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.manual_ip))
+            // Manual IP / USB: full-width rows so long (e.g. Bengali) labels never get cut off
+            SectionCard {
+                ListRow(Icons.Rounded.Edit, stringResource(R.string.manual_ip), onClick = { manual = true }) {
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
                 }
-                OutlinedButton(onClick = { usbHelp = true }, modifier = Modifier.weight(1f).height(52.dp)) {
-                    Icon(Icons.Rounded.Usb, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.usb))
+                ListRow(Icons.Rounded.Usb, stringResource(R.string.usb), onClick = { usbHelp = true }) {
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
                 }
             }
             Spacer(Modifier.height(20.dp))

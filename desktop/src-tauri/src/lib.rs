@@ -48,7 +48,7 @@ fn build_state(core: &Core) -> StateDto {
     let payload = net::qr_payload(&ips, port, &pin, &settings.pc_name);
     StateDto {
         version: env!("CARGO_PKG_VERSION").into(),
-        site_url: option_env!("LINKLENS_SITE_URL").unwrap_or("https://github.com/").into(),
+        site_url: option_env!("LINKLENS_SITE_URL").unwrap_or("https://linklens.timelinesoft.com/").into(),
         os: std::env::consts::OS.into(),
         pc_name: settings.pc_name.clone(),
         port,

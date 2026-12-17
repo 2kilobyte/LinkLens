@@ -126,7 +126,7 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
                 Box(Modifier.size(10.dp).clip(CircleShape).background(if (state.reconnecting) Color(0xFFD97706) else Ok))
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.connected_to, state.pcName), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                    Text(stringResource(R.string.connected_to, state.pcName), style = MaterialTheme.typography.titleMedium, maxLines = 1, color = MaterialTheme.colorScheme.onBackground)
                     if (state.streaming) {
                         Text(
                             "${state.latencyMs} ms · ${if (state.bitrateKbps > 1000) "%.1f Mbps".format(state.bitrateKbps / 1000f) else "${state.bitrateKbps} kbps"}",
@@ -134,7 +134,7 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
                         )
                     }
                 }
-                IconButton(onClick = onSettings) { Icon(Icons.Rounded.Settings, stringResource(R.string.settings)) }
+                IconButton(onClick = onSettings) { Icon(Icons.Rounded.Settings, stringResource(R.string.settings), tint = MaterialTheme.colorScheme.onBackground) }
                 IconButton(onClick = onDisconnect) { Icon(Icons.Rounded.LinkOff, stringResource(R.string.disconnect), tint = MaterialTheme.colorScheme.error) }
             }
 
@@ -146,7 +146,7 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
                 }
 
                 // Modes
-                Text(stringResource(R.string.mode), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
+                Text(stringResource(R.string.mode), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(bottom = 8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ModeTile(Icons.Rounded.Videocam, stringResource(R.string.mode_webcam), state.webcam, Modifier.weight(1f)) { StreamController.setModes(webcam = !state.webcam) }
                     ModeTile(Icons.Rounded.Mic, stringResource(R.string.mode_mic), state.mic, Modifier.weight(1f)) { StreamController.setModes(mic = !state.mic) }

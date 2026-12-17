@@ -112,7 +112,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
 private fun WelcomePage() {
     AppLogo(72)
     Spacer(Modifier.height(20.dp))
-    Text(stringResource(R.string.ob_welcome_title), style = MaterialTheme.typography.headlineMedium)
+    Text(stringResource(R.string.ob_welcome_title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
     Spacer(Modifier.height(8.dp))
     Text(stringResource(R.string.ob_welcome_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.height(24.dp))
@@ -136,7 +136,7 @@ private fun PcAppPage() {
     val ctx = LocalContext.current
     IconTile(Icons.Rounded.Computer, size = 64)
     Spacer(Modifier.height(20.dp))
-    Text(stringResource(R.string.ob_pc_title), style = MaterialTheme.typography.headlineMedium)
+    Text(stringResource(R.string.ob_pc_title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
     Spacer(Modifier.height(8.dp))
     Text(stringResource(R.string.ob_pc_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.height(20.dp))
@@ -161,7 +161,7 @@ private fun PermissionsPage() {
     var tick by remember { mutableIntStateOf(0) }
     fun has(p: String) = ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
-    Text(stringResource(R.string.ob_perm_title), style = MaterialTheme.typography.headlineMedium)
+    Text(stringResource(R.string.ob_perm_title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
     Spacer(Modifier.height(8.dp))
     Text(stringResource(R.string.ob_perm_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.height(20.dp))
