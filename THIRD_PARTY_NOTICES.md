@@ -5,3 +5,8 @@
 - **Lucide icons** (desktop UI & website) — ISC License.
 - **Material Symbols / Icons** (Android) — Apache-2.0.
 - Google Mobile Ads SDK, User Messaging Platform, ML Kit code scanner — Google APIs Terms of Service.
+
+## Fonts (desktop app)
+- Plus Jakarta Sans — Copyright 2020 The Plus Jakarta Sans Project Authors. SIL Open Font License 1.1.
+- Hind Siliguri — Copyright Indian Type Foundry. SIL Open Font License 1.1.
+- JetBrains Mono — Copyright 2020 The JetBrains Mono Project Authors. SIL Open Font License 1.1.

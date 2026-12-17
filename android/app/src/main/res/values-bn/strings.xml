@@ -73,9 +73,9 @@
     <string name="dim_hint">ব্যাটারি বাঁচাতে স্ক্রিন ডিম করা হয়েছে। চালু করতে ট্যাপ করুন।</string>
     <string name="locked_hd">HD আনলক</string>
     <string name="unlock_title">HD কোয়ালিটি আনলক করুন</string>
-    <string name="unlock_body">একটা ছোট ভিডিও দেখে ২ ঘণ্টার জন্য 1080p, 4K ও 60 FPS আনলক করুন। 720p 30 FPS সবসময় ফ্রি।</string>
+    <string name="unlock_body">একটা ছোট ভিডিও দেখে এই সেশনে এই কোয়ালিটি ব্যবহার করুন। 720p 30 FPS সবসময় ফ্রি।</string>
     <string name="unlock_watch">ভিডিও দেখুন</string>
-    <string name="unlocked_until">%1$s পর্যন্ত HD আনলক</string>
+    <string name="unlocked_session">এই সেশনের জন্য HD আনলক</string>
     <string name="not_supported_60">এই ক্যামেরা এই রেজোলিউশনে 60 FPS সাপোর্ট করে না। 30 FPS ব্যবহার হচ্ছে।</string>
     <string name="mic_on_pc">পিসিতে মাইক: \"%1$s\" বেছে নিন</string>
     <string name="settings">সেটিংস</string>

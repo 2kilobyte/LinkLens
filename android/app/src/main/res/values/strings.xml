@@ -81,9 +81,9 @@
     <string name="dim_hint">Screen dimmed to save battery. Tap to wake.</string>
     <string name="locked_hd">Unlock HD</string>
     <string name="unlock_title">Unlock HD quality</string>
-    <string name="unlock_body">Watch a short video to unlock 1080p, 4K and 60 FPS for 2 hours. 720p at 30 FPS is always free.</string>
+    <string name="unlock_body">Watch a short video to use this quality for the current session. 720p at 30 FPS is always free.</string>
     <string name="unlock_watch">Watch video</string>
-    <string name="unlocked_until">HD unlocked until %1$s</string>
+    <string name="unlocked_session">HD unlocked for this session</string>
     <string name="not_supported_60">This camera does not support 60 FPS at this resolution. Using 30 FPS.</string>
     <string name="latency_ms">%1$d ms</string>
     <string name="mic_on_pc">Mic on PC: pick \"%1$s\"</string>

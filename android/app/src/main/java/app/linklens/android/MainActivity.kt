@@ -6,6 +6,10 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -67,6 +71,7 @@ class MainActivity : ComponentActivity() {
                 }
                 BackHandler(enabled = showSettings) { showSettings = false }
 
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
                 AnimatedContent(targetState = screen, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "screen") { s ->
                     when (s) {
                         "onboarding" -> OnboardingScreen(onDone = {
@@ -87,6 +92,7 @@ class MainActivity : ComponentActivity() {
                         else -> HomeScreen(state = state, onSettings = { showSettings = true })
                     }
                 }
+                }
             }
         }
     }
@@ -99,10 +105,5 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         val data = intent?.dataString ?: return
         PcTarget.fromUri(data)?.let { pendingTarget.value = it }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        StreamController.enforceFreeTier()
     }
 }

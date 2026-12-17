@@ -54,7 +54,6 @@ data class UiState(
     val speakerVolume: Float = 1f,
     val latencyMs: Long = 0,
     val bitrateKbps: Long = 0,
-    val hdUnlocked: Boolean = false,
     val reconnecting: Boolean = false,
     val pcOs: String = "",
 )
@@ -92,10 +91,10 @@ object StreamController : Connection.Listener {
                 webcam = prefs.webcam, mic = prefs.mic, speaker = prefs.speaker,
                 resolution = prefs.resolution, fps = prefs.fps,
                 noiseSuppression = prefs.noiseSuppression, micGain = prefs.micGain,
-                speakerVolume = prefs.speakerVolume, hdUnlocked = prefs.hdUnlocked,
+                speakerVolume = prefs.speakerVolume,
             )
         }
-        enforceFreeTier()
+        resetToFreeTier()
     }
 
     // ---------------- Connection ----------------
@@ -159,6 +158,7 @@ object StreamController : Connection.Listener {
         conn = null
         statusJob?.cancel()
         _state.update { it.copy(phase = Phase.Idle, streaming = false, reconnecting = false) }
+        resetToFreeTier()
     }
 
     override fun onClosed(reason: String?) {
@@ -183,10 +183,12 @@ object StreamController : Connection.Listener {
                 }
                 _state.update { it.copy(reconnecting = false) }
                 stopStreaming()
+                resetToFreeTier()
                 _state.update { it.copy(phase = Phase.Error, error = "connect_failed", reconnecting = false) }
             }
         } else {
             stopStreaming()
+            resetToFreeTier()
             _state.update { it.copy(phase = Phase.Idle) }
         }
     }
@@ -207,24 +209,17 @@ object StreamController : Connection.Listener {
     fun setQuality(resolution: String = _state.value.resolution, fps: Int = _state.value.fps) {
         prefs.resolution = resolution; prefs.fps = fps
         _state.update { it.copy(resolution = resolution, fps = fps) }
-        enforceFreeTier()
         if (_state.value.streaming && _state.value.webcam) restartCamera()
     }
 
-    fun unlockHd(hours: Int = 2) {
-        prefs.hdUnlockedUntil = System.currentTimeMillis() + hours * 3600_000L
-        _state.update { it.copy(hdUnlocked = true) }
-    }
-
-    /** Called periodically; drops back to 720p30 when the unlock expired (never mid-stream). */
-    fun enforceFreeTier() {
-        val unlocked = prefs.hdUnlocked
-        _state.update { it.copy(hdUnlocked = unlocked) }
-        if (!unlocked && !_state.value.streaming) {
-            if (_state.value.resolution != "720p" || _state.value.fps != 30) {
-                prefs.resolution = "720p"; prefs.fps = 30
-                _state.update { it.copy(resolution = "720p", fps = 30) }
-            }
+    /**
+     * 1080p / 4K / 60 FPS are unlocked by a rewarded ad each time the user picks them, and only
+     * for the current session. When the session ends we fall back to the free 720p30.
+     */
+    fun resetToFreeTier() {
+        if (_state.value.resolution != "720p" || _state.value.fps != 30) {
+            prefs.resolution = "720p"; prefs.fps = 30
+            _state.update { it.copy(resolution = "720p", fps = 30) }
         }
     }
 

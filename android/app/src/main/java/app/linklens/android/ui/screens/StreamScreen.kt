@@ -92,8 +92,6 @@ import app.linklens.android.ui.SectionCard
 import app.linklens.android.ui.SectionTitle
 import app.linklens.android.ui.theme.Live
 import app.linklens.android.ui.theme.Ok
-import java.text.DateFormat
-import java.util.Date
 
 @Composable
 fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, onSettings: () -> Unit) {
@@ -113,8 +111,9 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
         }
         if (need.isEmpty()) StreamController.startStreaming() else permLauncher.launch(need.toTypedArray())
     }
-    fun gated(action: () -> Unit) {
-        if (state.hdUnlocked) action() else unlockFor = action
+    // Premium quality needs a rewarded ad every time it is picked (720p30 is free).
+    fun gated(alreadySelected: Boolean, action: () -> Unit) {
+        if (!alreadySelected) unlockFor = action
     }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -161,8 +160,8 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
                         SectionTitle(Icons.Rounded.HighQuality, stringResource(R.string.quality))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ChoiceChip("720p", state.resolution == "720p", modifier = Modifier.weight(1f)) { StreamController.setQuality(resolution = "720p") }
-                            ChoiceChip("1080p", state.resolution == "1080p", locked = !state.hdUnlocked, modifier = Modifier.weight(1f)) { gated { StreamController.setQuality(resolution = "1080p") } }
-                            ChoiceChip("4K", state.resolution == "4k", locked = !state.hdUnlocked, enabled = state.camera.uhdSupported || state.camera.width == 0, modifier = Modifier.weight(1f)) { gated { StreamController.setQuality(resolution = "4k") } }
+                            ChoiceChip("1080p", state.resolution == "1080p", locked = state.resolution != "1080p", modifier = Modifier.weight(1f)) { gated(state.resolution == "1080p") { StreamController.setQuality(resolution = "1080p") } }
+                            ChoiceChip("4K", state.resolution == "4k", locked = state.resolution != "4k", enabled = state.camera.uhdSupported || state.camera.width == 0, modifier = Modifier.weight(1f)) { gated(state.resolution == "4k") { StreamController.setQuality(resolution = "4k") } }
                         }
                         Spacer(Modifier.height(12.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -171,16 +170,13 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
                             Text(stringResource(R.string.fps), Modifier.weight(1f))
                             ChoiceChip("30", state.fps == 30, modifier = Modifier.width(72.dp)) { StreamController.setQuality(fps = 30) }
                             Spacer(Modifier.width(8.dp))
-                            ChoiceChip("60", state.fps == 60, locked = !state.hdUnlocked, modifier = Modifier.width(80.dp)) { gated { StreamController.setQuality(fps = 60) } }
+                            ChoiceChip("60", state.fps == 60, locked = state.fps != 60, modifier = Modifier.width(80.dp)) { gated(state.fps == 60) { StreamController.setQuality(fps = 60) } }
                         }
                         if (state.fps == 60 && state.camera.width > 0 && !state.camera.fps60Supported) {
                             Text(stringResource(R.string.not_supported_60), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
                         }
-                        if (state.hdUnlocked) {
-                            Text(
-                                stringResource(R.string.unlocked_until, DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(StreamController.prefs.hdUnlockedUntil))),
-                                style = MaterialTheme.typography.bodySmall, color = Ok, modifier = Modifier.padding(top = 8.dp),
-                            )
+                        if (state.resolution != "720p" || state.fps != 30) {
+                            Text(stringResource(R.string.unlocked_session), style = MaterialTheme.typography.bodySmall, color = Ok, modifier = Modifier.padding(top = 8.dp))
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -289,10 +285,7 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
             confirmButton = {
                 Button(onClick = {
                     unlockFor = null
-                    Ads.showRewarded(activity) {
-                        StreamController.unlockHd()
-                        action()
-                    }
+                    Ads.showRewarded(activity) { action() }
                 }) { Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.unlock_watch)) }
             },
             dismissButton = { TextButton(onClick = { unlockFor = null }) { Text(stringResource(R.string.cancel)) } },

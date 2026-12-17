@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * Ad-only monetization:
  *  - Banner at the bottom of the home and control screens.
- *  - Rewarded video to unlock 1080p / 4K / 60 FPS for 2 hours (720p30 is always free).
+ *  - Rewarded video each time 1080p / 4K / 60 FPS is picked, valid for that session (720p30 is always free).
  *  - Interstitial only after the user disconnects (never while streaming), at most every 5 min.
  */
 object Ads {
@@ -120,17 +120,42 @@ object Ads {
     }
 
     /**
-     * Shows a rewarded ad; [onReward] runs when the user earned it. If no ad is available
-     * (no fill / offline / consent denied) we grant the reward anyway, so users are never stuck.
+     * Shows a rewarded ad; [onReward] runs only when the user earned it. If no ad is ready we
+     * load one on demand and wait up to ~10 s. When there is still no ad (no fill, offline,
+     * consent denied, SDK not ready) we grant the reward, so users are never stuck.
      */
     fun showRewarded(activity: Activity, onReward: () -> Unit) {
         val ad = rewarded
-        if (ad == null) {
-            preloadRewarded(activity)
-            onReward()
+        if (ad != null) {
+            rewarded = null
+            present(activity, ad, onReward)
             return
         }
-        rewarded = null
+        if (!_ready.value) { onReward(); return }
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        var done = false
+        val timeout = Runnable { if (!done) { done = true; onReward() } }
+        main.postDelayed(timeout, 10_000)
+        loadingRewarded = true
+        RewardedAd.load(activity, BuildConfig.ADMOB_REWARDED_ID, request(), object : RewardedAdLoadCallback() {
+            override fun onAdLoaded(loaded: RewardedAd) {
+                loadingRewarded = false
+                if (done) { rewarded = loaded; return }
+                done = true
+                main.removeCallbacks(timeout)
+                present(activity, loaded, onReward)
+            }
+            override fun onAdFailedToLoad(e: LoadAdError) {
+                loadingRewarded = false
+                if (done) return
+                done = true
+                main.removeCallbacks(timeout)
+                onReward()
+            }
+        })
+    }
+
+    private fun present(activity: Activity, ad: RewardedAd, onReward: () -> Unit) {
         var earned = false
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
