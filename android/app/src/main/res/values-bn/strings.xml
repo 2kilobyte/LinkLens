@@ -130,4 +130,7 @@
     <string name="screen_ready">Start চাপলে ফোনের স্ক্রিন পিসিতে শেয়ার হবে</string>
     <string name="screen_live">ফোনের স্ক্রিন পিসিতে শেয়ার হচ্ছে</string>
     <string name="screen_obs_hint">পিসিতে এটা "LinkLens Virtual Camera" হিসেবে আসে: OBS-এ (Video Capture Device) যোগ করে ফোনের স্ক্রিন দেখান বা রেকর্ড করুন।</string>
+    <string name="phone_sound">ফোনের সাউন্ড</string>
+    <string name="phone_sound_sub">ফোনে যা বাজে (গেম, ভিডিও, গান) তা পিসিতে পাঠায়, মাইকের সাথে মিশিয়ে। কিছু অ্যাপ এটা করতে দেয় না।</string>
+    <string name="phone_sound_old">Android 10 বা নতুন লাগবে</string>
 </resources>

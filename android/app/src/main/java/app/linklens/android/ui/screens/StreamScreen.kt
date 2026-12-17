@@ -118,10 +118,13 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
     }
 
     fun has(p: String) = ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
+    val audioPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) StreamController.setPhoneSound(true)
+    }
     fun start() {
         val need = buildList {
             if (state.webcam && !has(Manifest.permission.CAMERA)) add(Manifest.permission.CAMERA)
-            if (state.mic && !has(Manifest.permission.RECORD_AUDIO)) add(Manifest.permission.RECORD_AUDIO)
+            if ((state.mic || (state.screen && state.phoneSound)) && !has(Manifest.permission.RECORD_AUDIO)) add(Manifest.permission.RECORD_AUDIO)
             if (android.os.Build.VERSION.SDK_INT >= 33 && !has(Manifest.permission.POST_NOTIFICATIONS)) add(Manifest.permission.POST_NOTIFICATIONS)
         }
         if (need.isEmpty()) begin() else permLauncher.launch(need.toTypedArray())
@@ -189,6 +192,26 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
                                 )
                                 if (state.screenRunning) Text("${state.screenWidth}×${state.screenHeight}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(R.string.phone_sound))
+                                Text(
+                                    stringResource(if (android.os.Build.VERSION.SDK_INT >= 29) R.string.phone_sound_sub else R.string.phone_sound_old),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Switch(
+                                checked = state.phoneSound && android.os.Build.VERSION.SDK_INT >= 29,
+                                enabled = android.os.Build.VERSION.SDK_INT >= 29,
+                                onCheckedChange = { on ->
+                                    if (on && !has(Manifest.permission.RECORD_AUDIO)) audioPerm.launch(Manifest.permission.RECORD_AUDIO)
+                                    StreamController.setPhoneSound(on)
+                                },
+                            )
                         }
                         Spacer(Modifier.height(8.dp))
                         Text(stringResource(R.string.screen_obs_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

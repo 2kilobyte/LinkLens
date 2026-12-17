@@ -49,6 +49,8 @@ data class UiState(
     val screenWidth: Int = 0,
     val screenHeight: Int = 0,
     val screenRunning: Boolean = false,
+    /** Also send what the phone plays (Android 10+, while the screen is shared) */
+    val phoneSound: Boolean = true,
     val mic: Boolean = true,
     val speaker: Boolean = false,
     val speakerAvailable: Boolean = false,
@@ -83,6 +85,9 @@ object StreamController : Connection.Listener {
     private var camera: CameraStreamer? = null
     private var mic: MicStreamer? = null
     private var screenStreamer: ScreenStreamer? = null
+    private var projection: MediaProjection? = null
+    /** What the running audio sender was started with, so we restart it when that changes */
+    private var audioKey: String? = null
     private val speaker = SpeakerPlayer()
     private var statusJob: Job? = null
     private var orientation: OrientationEventListener? = null
@@ -101,7 +106,7 @@ object StreamController : Connection.Listener {
                 webcam = prefs.webcam, mic = prefs.mic, speaker = prefs.speaker,
                 resolution = prefs.resolution, fps = prefs.fps,
                 noiseSuppression = prefs.noiseSuppression, micGain = prefs.micGain,
-                speakerVolume = prefs.speakerVolume,
+                speakerVolume = prefs.speakerVolume, phoneSound = prefs.phoneSound,
             )
         }
         resetToFreeTier()
@@ -218,7 +223,7 @@ object StreamController : Connection.Listener {
         val scr = if (webcam && !_state.value.webcam) false else screen
         prefs.webcam = cam; prefs.mic = mic; prefs.speaker = speaker
         _state.update { it.copy(webcam = cam, mic = mic, speaker = speaker, screen = scr) }
-        if (!scr) screenStreamer?.stop()
+        if (!scr) { screenStreamer?.stop(); projection = null }
         if (_state.value.streaming) {
             if (!cam && !mic && !speaker && !scr) stopStreaming() else {
                 updateServiceTypes()
@@ -249,6 +254,7 @@ object StreamController : Connection.Listener {
 
     /** Called by [StreamService] once it is in the foreground. */
     fun onProjection(mp: MediaProjection) {
+        projection = mp
         ensureScreen().attach(mp)
         applyMedia()
     }
@@ -267,7 +273,9 @@ object StreamController : Connection.Listener {
         },
         onProjectionStopped = {
             // Stopped from the system UI (status bar chip / notification)
+            projection = null
             _state.update { it.copy(screen = false, screenRunning = false) }
+            if (_state.value.streaming) applyMedia()
             val s = _state.value
             if (s.streaming) { if (!s.webcam && !s.mic && !s.speaker) stopStreaming() else sendConfig() }
         },
@@ -304,6 +312,7 @@ object StreamController : Connection.Listener {
         _state.update { it.copy(streaming = false, micLevel = 0f) }
         pauseMedia()
         screenStreamer?.stop()
+        projection = null
         conn?.sendJson(Proto.CONFIG, configJson(false, false, false))
         if (was) StreamService.stop(app)
     }
@@ -317,6 +326,7 @@ object StreamController : Connection.Listener {
         camera?.stop()
         mic?.stop()
         mic = null
+        audioKey = null
         speaker.stop()
         orientation?.disable()
         orientation = null
@@ -340,25 +350,30 @@ object StreamController : Connection.Listener {
                 if (!sc.running) startScreenCapture() else sc.requestKeyFrame()
             }
         }
-        // Mic
-        if (s.mic) {
+        // Mic and/or phone sound (what apps play, while the screen is shared)
+        val pb = if (s.screen && s.phoneSound && Build.VERSION.SDK_INT >= 29 && hasPermission(android.Manifest.permission.RECORD_AUDIO)) projection else null
+        val sendAudio = s.mic || pb != null
+        val key = "${s.mic}|${pb?.hashCode()}|${s.speaker}"
+        if (sendAudio) {
+            if (mic != null && audioKey != key) { mic?.stop(); mic = null }
             if (mic == null) {
+                audioKey = key
                 mic = MicStreamer({ p -> conn?.send(p) }, { lvl -> _state.update { it.copy(micLevel = lvl) } }).also {
                     it.noiseSuppression = s.noiseSuppression
                     it.gain = s.micGain
                     it.muted = s.micMuted
-                    it.start(echoCancel = s.speaker)
+                    it.start(echoCancel = s.speaker, useMic = s.mic, projection = pb)
                 }
             }
         } else {
-            mic?.stop(); mic = null
+            mic?.stop(); mic = null; audioKey = null
         }
         // Speaker
         if (s.speaker && c.speakerAvailable) {
             speaker.volume = s.speakerVolume
             speaker.start()
         } else speaker.stop()
-        c.sendJson(Proto.CONFIG, configJson(s.webcam || s.screenRunning, s.mic, s.speaker && c.speakerAvailable))
+        c.sendJson(Proto.CONFIG, configJson(s.webcam || s.screenRunning, sendAudio, s.speaker && c.speakerAvailable))
     }
 
     private fun ensureCamera(): CameraStreamer = camera ?: CameraStreamer(app,
@@ -385,7 +400,7 @@ object StreamController : Connection.Listener {
     private fun sendConfig() {
         val s = _state.value
         if (!s.streaming) return
-        conn?.sendJson(Proto.CONFIG, configJson(s.webcam || (s.screen && s.screenRunning), s.mic, s.speaker && (conn?.speakerAvailable == true)))
+        conn?.sendJson(Proto.CONFIG, configJson(s.webcam || (s.screen && s.screenRunning), mic != null, s.speaker && (conn?.speakerAvailable == true)))
     }
 
     private fun configJson(video: Boolean, mic: Boolean, speaker: Boolean): JSONObject {
@@ -452,6 +467,11 @@ object StreamController : Connection.Listener {
     fun focusAt(x: Float, y: Float) = camera?.focusAt(x, y)
     fun autoFocus() = camera?.autoFocus()
     fun setMicMuted(m: Boolean) { mic?.muted = m; _state.update { it.copy(micMuted = m) } }
+    fun setPhoneSound(on: Boolean) {
+        prefs.phoneSound = on
+        _state.update { it.copy(phoneSound = on) }
+        if (_state.value.streaming) applyMedia()
+    }
     fun setNoiseSuppression(on: Boolean) { prefs.noiseSuppression = on; mic?.noiseSuppression = on; _state.update { it.copy(noiseSuppression = on) } }
     fun setMicGain(g: Float) { prefs.micGain = g; mic?.gain = g; _state.update { it.copy(micGain = g) } }
     fun setSpeakerVolume(v: Float) { prefs.speakerVolume = v; speaker.volume = v; _state.update { it.copy(speakerVolume = v) } }
