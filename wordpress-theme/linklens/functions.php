@@ -129,7 +129,7 @@ function linklens_customize( $wp_customize ) {
 	$fields = array(
 		'linklens_play_url' => array( 'Google Play link (leave empty until the app is live)', '' ),
 		'linklens_repo'     => array( 'GitHub repository (owner/name)', '2kilobyte/LinkLens' ),
-		'linklens_contact'  => array( 'Contact email (optional)', '' ),
+		'linklens_contact'  => array( 'Contact email (optional)', 'support@timelinesoft.com' ),
 	);
 	foreach ( $fields as $id => $f ) {
 		$wp_customize->add_setting( $id, array( 'default' => $f[1], 'sanitize_callback' => 'linklens_sanitize_text' ) );

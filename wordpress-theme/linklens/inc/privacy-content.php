@@ -2,7 +2,7 @@
 /* Default privacy policy text, used once when the theme is activated. Edit the page in wp-admin afterwards. */
 return <<<'HTML'
 <!-- wp:paragraph --><p><em>Last updated: 17 December 2026</em></p><!-- /wp:paragraph -->
-<!-- wp:paragraph --><p>This policy explains what the LinkLens apps (the Android app “LinkLens”, package <code>app.linklens.android</code>, and the LinkLens desktop apps for Windows and Linux) do with your information.</p><!-- /wp:paragraph -->
+<!-- wp:paragraph --><p>This policy explains what the LinkLens apps (the Android app “LinkLens”, package <code>app.linklens.android</code>, and the LinkLens desktop apps for Windows and Linux) do with your information. LinkLens is published by Timeline Soft.</p><!-- /wp:paragraph -->
 <!-- wp:heading --><h2>The short version</h2><!-- /wp:heading -->
 <!-- wp:paragraph --><p>LinkLens sends your phone’s camera and microphone, and your computer’s audio, directly between your own devices over your local network (Wi-Fi, hotspot or USB). We don’t run servers that receive your video or audio, we never record or store it, and we don’t have user accounts. The Android app shows ads from Google AdMob, and Google collects some data for that, described below.</p><!-- /wp:paragraph -->
 <!-- wp:heading --><h2>Data the apps handle on your devices</h2><!-- /wp:heading -->
@@ -23,5 +23,5 @@ return <<<'HTML'
 <!-- wp:heading --><h2>Changes to this policy</h2><!-- /wp:heading -->
 <!-- wp:paragraph --><p>If we change how the apps handle data, we will update this page and the “Last updated” date at the top. For significant changes we will also mention them in the app’s release notes.</p><!-- /wp:paragraph -->
 <!-- wp:heading --><h2>Contact</h2><!-- /wp:heading -->
-<!-- wp:paragraph --><p>Questions about this policy or your data? Open an issue on <a href="https://github.com/2kilobyte/LinkLens/issues">our GitHub page</a>.</p><!-- /wp:paragraph -->
+<!-- wp:paragraph --><p>Questions about this policy or your data? Email Timeline Soft at <a href="mailto:support@timelinesoft.com">support@timelinesoft.com</a>, or open an issue on <a href="https://github.com/2kilobyte/LinkLens/issues">our GitHub page</a>.</p><!-- /wp:paragraph -->
 HTML;

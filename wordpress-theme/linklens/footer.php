@@ -9,12 +9,12 @@
 			<li><a href="<?php echo esc_url( linklens_privacy_url() ); ?>">Privacy policy</a></li>
 			<li><a href="https://github.com/<?php echo esc_attr( linklens_repo() ); ?>/issues" rel="noopener">Report a bug</a></li>
 			<li><a href="https://github.com/<?php echo esc_attr( linklens_repo() ); ?>/releases" rel="noopener">All releases</a></li>
-			<?php $mail = get_theme_mod( 'linklens_contact', '' ); if ( $mail && is_email( $mail ) ) : ?>
+			<?php $mail = get_theme_mod( 'linklens_contact', 'support@timelinesoft.com' ); if ( $mail && is_email( $mail ) ) : ?>
 			<li><a href="mailto:<?php echo esc_attr( antispambot( $mail ) ); ?>">Contact</a></li>
 			<?php endif; ?>
 		</ul>
 	</div>
-	<div class="wrap fine">© <?php echo esc_html( gmdate( 'Y' ) ); ?> LinkLens. Android is a trademark of Google LLC. Windows is a trademark of Microsoft. OBS Studio and other names belong to their owners.</div>
+	<div class="wrap fine">© <?php echo esc_html( gmdate( 'Y' ) ); ?> Timeline Soft. Android is a trademark of Google LLC. Windows is a trademark of Microsoft. OBS Studio and other names belong to their owners.</div>
 </footer>
 <?php wp_footer(); ?>
 </body>
