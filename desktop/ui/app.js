@@ -16,6 +16,9 @@ const S = {
   phone: null,
   onboardStep: 0,
   busy: false,
+  xfer: { connected: false, items: [], messages: [], receive_dir: '' },
+  unread: 0,
+  dragging: false,
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -65,14 +68,19 @@ function render() {
   } else {
     $('#onboard').classList.add('hidden');
   }
-  const pages = { home: pageHome, camera: pageCamera, audio: pageAudio, setup: pageSetup, obs: pageObs, settings: pageSettings };
+  const pages = { home: pageHome, share: pageShare, camera: pageCamera, audio: pageAudio, setup: pageSetup, obs: pageObs, settings: pageSettings };
+  // Keep a half-typed message when the page re-renders
+  const ta = $('#shareText');
+  const draft = ta ? ta.value : null;
   $('#main').innerHTML = (pages[S.page] || pageHome)();
+  if (draft !== null && $('#shareText')) $('#shareText').value = draft;
   bindPage();
 }
 
 function renderSidebar() {
   const nav = [
     ['home', 'home', t('nav_home')],
+    ['share', 'share', t('nav_share')],
     ['camera', 'camera', t('nav_camera')],
     ['audio', 'mic', t('nav_audio')],
     ['setup', 'wrench', t('nav_setup')],
@@ -82,12 +90,12 @@ function renderSidebar() {
   const sess = S.state.session;
   const needsSetup = !S.state.vcam.ready || !S.state.audio.mic_ready;
   $('#nav').innerHTML = nav
-    .map(([id, ic, label]) => `<button class="nav-btn ${S.page === id ? 'active' : ''}" data-nav="${id}">${icon(ic)}<span style="flex:1">${label}</span>${id === 'setup' && needsSetup ? '<span class="dot wait"></span>' : ''}</button>`)
+    .map(([id, ic, label]) => `<button class="nav-btn ${S.page === id ? 'active' : ''}" data-nav="${id}">${icon(ic)}<span style="flex:1">${label}</span>${id === 'setup' && needsSetup ? '<span class="dot wait"></span>' : ''}${id === 'share' && S.unread ? `<span class="badge-count">${S.unread}</span>` : ''}</button>`)
     .join('');
   $('#conn').innerHTML = sess
     ? `<span class="dot on"></span><div><b>${esc(sess.device_name)}</b><div class="muted small">${t('status_connected')}</div></div>`
     : `<span class="dot wait"></span><div><b>${t('status_waiting')}</b><div class="muted small">${esc(S.state.pc_name)}</div></div>`;
-  document.querySelectorAll('[data-nav]').forEach((b) => (b.onclick = () => { S.page = b.dataset.nav; render(); }));
+  document.querySelectorAll('[data-nav]').forEach((b) => (b.onclick = () => { S.page = b.dataset.nav; if (S.page === 'share') S.unread = 0; render(); }));
 }
 
 function connectCard(compact) {
@@ -360,6 +368,185 @@ function pageSettings() {
     </div>`;
 }
 
+/* ---------- Share (files, folders, text & links) ---------- */
+
+const URL_RE = /\bhttps?:\/\/[^\s<>"']+/i;
+
+function fmtBytes(n) {
+  if (!n) return '0 B';
+  const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.min(u.length - 1, Math.floor(Math.log(n) / Math.log(1024)));
+  return `${(n / 1024 ** i).toFixed(i ? 1 : 0)} ${u[i]}`;
+}
+
+function linkify(text) {
+  return esc(text).replace(/\bhttps?:\/\/[^\s<>"']+/gi, (u) => `<a href="#" data-link="${u}">${u}</a>`);
+}
+
+function messagesHtml() {
+  const ms = S.xfer.messages;
+  if (!ms.length) return `<p class="muted">${t('no_messages')}</p>`;
+  return ms.map((m, i) => {
+    const url = (m.text.match(URL_RE) || [])[0];
+    return `<div class="msg ${m.dir}">
+      <div class="msg-head">${icon(m.dir === 'in' ? 'arrowDown' : 'arrowUp', 14)} ${m.dir === 'in' ? t('from_phone') : t('to_phone')}
+        <span class="muted small">${new Date(m.at_ms).toLocaleTimeString()}</span></div>
+      <div class="msg-text">${linkify(m.text)}</div>
+      <div class="row msg-actions">
+        <button class="btn sm" data-copy-msg="${i}">${icon('copy', 14)} ${t('copy')}</button>
+        ${url ? `<button class="btn sm" data-open-link="${esc(url)}">${icon('external', 14)} ${t('open')}</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function transfersHtml() {
+  const items = S.xfer.items;
+  if (!items.length) return `<p class="muted">${t('no_transfers')}</p>`;
+  return items.map((it) => {
+    const pct = it.bytes ? Math.min(100, Math.floor((it.bytes_done / it.bytes) * 100)) : (it.state === 'done' ? 100 : 0);
+    const stKey = it.state === 'active' && it.dir === 'in' ? 'st_active_in' : `st_${it.state}`;
+    const chip = it.state === 'done' ? 'ok' : it.state === 'failed' ? 'warn' : '';
+    const live = it.state === 'active' || it.state === 'queued';
+    return `<div class="xfer ${it.state}">
+      <div class="tile-ic">${icon(it.files > 1 ? 'folder' : 'file')}</div>
+      <div class="grow">
+        <div class="row between"><b class="ellipsis">${icon(it.dir === 'in' ? 'arrowDown' : 'arrowUp', 14)} ${esc(it.name)}</b>
+          <span class="chip ${chip}">${t(stKey)}${it.state === 'active' ? ` ${pct}%` : ''}</span></div>
+        <div class="bar"><i style="width:${pct}%"></i></div>
+        <div class="muted small">${fmtBytes(it.bytes_done)} / ${fmtBytes(it.bytes)}${it.files > 1 ? ` · ${it.files_done}/${it.files} ${t('files_n')}` : ''}${it.error ? ` · <span style="color:var(--danger)">${esc(it.error)}</span>` : ''}</div>
+      </div>
+      ${live ? `<button class="btn sm" data-cancel="${esc(it.id)}">${icon('x', 14)} ${t('cancel')}</button>` : ''}
+      ${it.dir === 'in' && it.state === 'done' && it.path ? `<button class="btn sm" data-reveal="${esc(it.path)}">${icon('folder', 14)} ${t('show')}</button>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function pageShare() {
+  const x = S.xfer;
+  const off = !x.connected;
+  return `
+    <h1 class="page-title">${t('share_title')}</h1>
+    <p class="page-sub">${t('share_sub')}</p>
+    ${off ? `<div class="tip" style="margin:0 0 18px">${icon('phone')}<div>${t('share_need_phone')}</div></div>` : ''}
+    <div class="grid halves">
+      <div class="card">
+        <h3>${icon('message')} ${t('text_links')}</h3>
+        <textarea id="shareText" rows="3" placeholder="${esc(t('text_ph'))}" ${off ? 'disabled' : ''}></textarea>
+        <div class="row" style="justify-content:flex-end;margin:10px 0 16px">
+          <span class="muted small">Ctrl + Enter</span>
+          <button class="btn primary" id="sendText" ${off ? 'disabled' : ''}>${icon('send', 16)} ${t('send')}</button>
+        </div>
+        <div id="msgList" class="msg-list">${messagesHtml()}</div>
+      </div>
+      <div class="grid" style="align-content:start">
+        <div class="card">
+          <h3>${icon('upload')} ${t('files_folders')}</h3>
+          <div class="dropzone ${S.dragging ? 'over' : ''} ${off ? 'off' : ''}" id="dropzone">
+            ${icon('upload', 32)}
+            <b>${t('drop_here')}</b>
+            <span class="muted small">${t('or')}</span>
+            <div class="row" style="justify-content:center">
+              <button class="btn primary" data-pick="files" ${off ? 'disabled' : ''}>${icon('file', 16)} ${t('send_files')}</button>
+              <button class="btn" data-pick="folder" ${off ? 'disabled' : ''}>${icon('folder', 16)} ${t('send_folder')}</button>
+            </div>
+          </div>
+          <div class="muted small" style="margin-top:14px">${t('save_to')}</div>
+          <div class="code"><span class="ellipsis">${esc(x.receive_dir)}</span>
+            <span class="row" style="flex-wrap:nowrap">
+              <button class="btn sm" id="openRecv">${icon('folder', 14)} ${t('open_folder')}</button>
+              <button class="btn sm" id="changeRecv">${t('change')}</button></span></div>
+        </div>
+        <div class="card">
+          <div class="row between"><h3 style="margin:0">${icon('activity')} ${t('transfers')}</h3>
+            ${x.items.length ? `<button class="btn sm" id="clearXfers">${icon('trash', 14)} ${t('clear')}</button>` : ''}</div>
+          <div id="xferList" style="margin-top:12px">${transfersHtml()}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function errText(e) {
+  const k = String(e);
+  return STRINGS.en[k] ? t(k) : k;
+}
+
+async function sendText() {
+  const ta = $('#shareText');
+  if (!ta || !ta.value.trim()) return;
+  try {
+    await invoke('send_text', { text: ta.value });
+    ta.value = '';
+  } catch (e) { toast(errText(e)); }
+}
+
+async function sendPaths(paths) {
+  if (!paths || !paths.length) return;
+  try { await invoke('send_paths', { paths }); } catch (e) { toast(errText(e)); }
+}
+
+function bindShare(root) {
+  const ta = root.querySelector('#shareText');
+  if (ta) ta.onkeydown = (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendText(); } };
+  const st = root.querySelector('#sendText');
+  if (st) st.onclick = sendText;
+  bindShareLists(root);
+  root.querySelectorAll('[data-pick]').forEach((b) => (b.onclick = async () => {
+    try { await invoke('pick_and_send', { kind: b.dataset.pick }); } catch (e) { toast(errText(e)); }
+  }));
+  const or = root.querySelector('#openRecv');
+  if (or) or.onclick = () => invoke('open_received', { path: null }).catch((e) => toast(String(e)));
+  const cr = root.querySelector('#changeRecv');
+  if (cr) cr.onclick = async () => { S.xfer.receive_dir = await invoke('choose_receive_dir'); render(); };
+  const cl = root.querySelector('#clearXfers');
+  if (cl) cl.onclick = async () => { await invoke('clear_transfers'); await loadXfer(); render(); };
+}
+
+function bindShareLists(root) {
+  root.querySelectorAll('[data-copy-msg]').forEach((b) => (b.onclick = () => copy(S.xfer.messages[Number(b.dataset.copyMsg)].text)));
+  root.querySelectorAll('[data-open-link]').forEach((b) => (b.onclick = () => invoke('open_link', { url: b.dataset.openLink }).catch((e) => toast(String(e)))));
+  root.querySelectorAll('[data-link]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); invoke('open_link', { url: a.dataset.link }).catch(() => {}); }));
+  root.querySelectorAll('[data-cancel]').forEach((b) => (b.onclick = () => invoke('cancel_transfer', { id: b.dataset.cancel })));
+  root.querySelectorAll('[data-reveal]').forEach((b) => (b.onclick = () => invoke('open_received', { path: b.dataset.reveal }).catch((e) => toast(String(e)))));
+}
+
+async function loadXfer() {
+  try { S.xfer = await invoke('transfer_state'); } catch { /* ignore */ }
+}
+
+let xferPaint = 0;
+function onTransfer(ev) {
+  const p = ev.payload || {};
+  if (p.kind === 'link') {
+    S.xfer.connected = p.connected;
+    if (S.page === 'share') render();
+    return;
+  }
+  if (p.kind === 'message') {
+    S.xfer.messages.unshift(p.message);
+    S.xfer.messages = S.xfer.messages.slice(0, 60);
+    if (p.message.dir === 'in') {
+      toast(`${t('got_text')} ${p.message.text.slice(0, 80)}`);
+      if (S.page !== 'share') { S.unread += 1; renderSidebar(); }
+    }
+    const ml = $('#msgList');
+    if (ml) { ml.innerHTML = messagesHtml(); bindShareLists(ml); }
+    return;
+  }
+  if (p.kind === 'item') {
+    const it = p.item;
+    const i = S.xfer.items.findIndex((x) => x.id === it.id);
+    if (i >= 0) S.xfer.items[i] = it; else S.xfer.items.unshift(it);
+    if (it.dir === 'in' && i < 0 && S.page !== 'share') { S.unread += 1; renderSidebar(); }
+    // Repaint the list at most ~8 times a second
+    if (!xferPaint) xferPaint = setTimeout(() => {
+      xferPaint = 0;
+      const xl = $('#xferList');
+      if (xl) { xl.innerHTML = transfersHtml(); bindShareLists(xl); }
+    }, 120);
+  }
+}
+
 /* ---------- Onboarding ---------- */
 
 function renderOnboarding() {
@@ -454,6 +641,7 @@ function bindCommon(root) {
 function bindPage() {
   const root = $('#main');
   bindCommon(root);
+  if (S.page === 'share') bindShare(root);
   root.querySelectorAll('[data-setting]').forEach((el) => (el.onchange = () => saveSettings({ [el.dataset.setting]: el.checked }, true)));
   root.querySelectorAll('[data-ctl]').forEach((b) => (b.onclick = () => {
     const v = b.dataset.val;
@@ -503,7 +691,20 @@ async function pollStats() {
 }
 
 async function main() {
+  await loadXfer();
   await refresh();
+  listen('transfer', onTransfer);
+  // Drag files/folders from Explorer / Files onto the window
+  listen('tauri://drag-enter', () => { S.dragging = true; const d = $('#dropzone'); if (d) d.classList.add('over'); });
+  listen('tauri://drag-leave', () => { S.dragging = false; const d = $('#dropzone'); if (d) d.classList.remove('over'); });
+  listen('tauri://drag-drop', (e) => {
+    S.dragging = false;
+    const paths = (e.payload && e.payload.paths) || [];
+    if (!paths.length) return;
+    if (S.page !== 'share') { S.page = 'share'; S.unread = 0; render(); }
+    const d = $('#dropzone'); if (d) d.classList.remove('over');
+    sendPaths(paths);
+  });
   listen('session', async (e) => {
     const was = S.state && S.state.session;
     await refresh();

@@ -20,6 +20,12 @@ pub mod ptype {
     pub const STATUS: u8 = 0x31;
     pub const PING: u8 = 0x40;
     pub const PONG: u8 = 0x41;
+    // Transfer connection (HELLO purpose "transfer")
+    pub const CLIP_TEXT: u8 = 0x50;
+    pub const FILE_BEGIN: u8 = 0x51;
+    pub const FILE_CHUNK: u8 = 0x52;
+    pub const FILE_END: u8 = 0x53;
+    pub const FILE_CANCEL: u8 = 0x55;
     pub const BYE: u8 = 0x7F;
 }
 
@@ -91,6 +97,9 @@ pub struct Hello {
     pub app_version: String,
     #[serde(default)]
     pub pin: String,
+    /// "" (media session) or "transfer" (file / text sharing connection)
+    #[serde(default)]
+    pub purpose: String,
 }
 
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize, Default)]

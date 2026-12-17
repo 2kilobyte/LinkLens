@@ -35,6 +35,8 @@ pub enum Event {
     PhoneStatus(serde_json::Value),
     Toast(String),
     SettingsChanged,
+    /// File / text sharing updates (see transfer.rs)
+    Transfer(serde_json::Value),
 }
 
 pub struct Core {
@@ -50,6 +52,9 @@ pub struct Core {
     pub latency_us: AtomicU64,
     pub audio_bytes: AtomicU64,
     pub events: Box<dyn Fn(Event) + Send + Sync>,
+    /// A media session is being set up or running (only one phone at a time).
+    pub media_busy: AtomicBool,
+    pub transfer: crate::transfer::Hub,
 }
 
 pub fn new_pin() -> String {
@@ -98,24 +103,14 @@ pub fn serve(core: Arc<Core>, listener: TcpListener) {
         .spawn(move || {
             for conn in listener.incoming() {
                 let Ok(stream) = conn else { continue };
-                if core.session.lock().is_some() {
-                    // Only one phone at a time
-                    let mut w = &stream;
-                    let _ = protocol::write_packet(
-                        &mut w,
-                        &Packet::json(ptype::WELCOME, &serde_json::json!({"ok": false, "reason": "busy"})),
-                    );
-                    continue;
-                }
                 let core = core.clone();
                 std::thread::Builder::new()
                     .name("session".into())
                     .spawn(move || {
                         let peer = stream.peer_addr().map(|a| a.to_string()).unwrap_or_default();
-                        if let Err(e) = handle(core.clone(), stream) {
-                            log::info!("session {peer} ended: {e}");
+                        if let Err(e) = accept(core, stream) {
+                            log::info!("connection {peer} ended: {e}");
                         }
-                        end_session(&core);
                     })
                     .ok();
             }
@@ -123,39 +118,60 @@ pub fn serve(core: Arc<Core>, listener: TcpListener) {
         .expect("spawn server");
 }
 
-fn end_session(core: &Core) {
-    *core.to_phone.lock() = None;
-    let had = core.session.lock().take().is_some();
-    let _ = core.video_tx.try_send(VideoMsg::Idle);
-    if had {
-        core.emit(Event::Session(None));
-    }
-}
-
-struct Media {
-    mic: Option<Box<dyn MicSink>>,
-    speaker: Option<Box<dyn SpeakerSource>>,
-}
-
-fn handle(core: Arc<Core>, stream: TcpStream) -> anyhow::Result<()> {
+/// Read HELLO, then run either the media session or a transfer link.
+fn accept(core: Arc<Core>, stream: TcpStream) -> anyhow::Result<()> {
     let peer = stream.peer_addr()?;
     stream.set_nodelay(true)?;
     {
         let s2 = socket2::SockRef::from(&stream);
         let _ = s2.set_recv_buffer_size(4 * 1024 * 1024);
-        let _ = s2.set_send_buffer_size(512 * 1024);
+        let _ = s2.set_send_buffer_size(1024 * 1024);
         let _ = s2.set_keepalive(true);
     }
     stream.set_read_timeout(Some(Duration::from_secs(10)))?;
     let mut reader = BufReader::with_capacity(256 * 1024, stream.try_clone()?);
-    let mut raw_writer = BufWriter::new(stream.try_clone()?);
+    let mut raw_writer = BufWriter::with_capacity(256 * 1024, stream.try_clone()?);
 
-    // --- Handshake
     let hello_pkt = protocol::read_packet(&mut reader)?;
     if hello_pkt.ptype != ptype::HELLO {
         anyhow::bail!("expected HELLO");
     }
     let hello: Hello = serde_json::from_slice(&hello_pkt.payload)?;
+
+    if hello.purpose == "transfer" {
+        authenticate(&core, &peer, &hello, &mut raw_writer)?;
+        protocol::write_packet(
+            &mut raw_writer,
+            &Packet::json(
+                ptype::WELCOME,
+                &serde_json::json!({
+                    "ok": true,
+                    "pc_name": core.settings.lock().pc_name.clone(),
+                    "pc_id": core.desktop_id,
+                    "os": std::env::consts::OS,
+                    "proto": protocol::PROTO_VERSION,
+                }),
+            ),
+        )?;
+        return crate::transfer::run_link(core, stream, reader, raw_writer);
+    }
+
+    if core.media_busy.swap(true, Ordering::SeqCst) {
+        // Only one phone at a time
+        protocol::write_packet(
+            &mut raw_writer,
+            &Packet::json(ptype::WELCOME, &serde_json::json!({"ok": false, "reason": "busy"})),
+        )?;
+        return Ok(());
+    }
+    let r = handle(core.clone(), stream, reader, raw_writer, hello, peer);
+    end_session(&core);
+    core.media_busy.store(false, Ordering::SeqCst);
+    r
+}
+
+/// Trusted device, correct PIN or USB (loopback). Writes the failure WELCOME itself.
+fn authenticate(core: &Core, peer: &SocketAddr, hello: &Hello, w: &mut BufWriter<TcpStream>) -> anyhow::Result<()> {
     let (trusted, remember, pc_name) = {
         let s = core.settings.lock();
         (s.trusted.iter().any(|t| t.id == hello.device_id && !t.id.is_empty()), s.remember_devices, s.pc_name.clone())
@@ -165,7 +181,7 @@ fn handle(core: Arc<Core>, stream: TcpStream) -> anyhow::Result<()> {
     if !(trusted || pin_ok || is_loopback) {
         let reason = if hello.pin.is_empty() { "pin_required" } else { "wrong_pin" };
         protocol::write_packet(
-            &mut raw_writer,
+            w,
             &Packet::json(ptype::WELCOME, &serde_json::json!({"ok": false, "reason": reason, "pc_name": pc_name})),
         )?;
         if !hello.pin.is_empty() {
@@ -181,6 +197,34 @@ fn handle(core: Arc<Core>, stream: TcpStream) -> anyhow::Result<()> {
         drop(s);
         core.emit(Event::SettingsChanged);
     }
+    Ok(())
+}
+
+fn end_session(core: &Core) {
+    *core.to_phone.lock() = None;
+    core.transfer.drop_link();
+    let had = core.session.lock().take().is_some();
+    let _ = core.video_tx.try_send(VideoMsg::Idle);
+    if had {
+        core.emit(Event::Session(None));
+    }
+}
+
+struct Media {
+    mic: Option<Box<dyn MicSink>>,
+    speaker: Option<Box<dyn SpeakerSource>>,
+}
+
+fn handle(
+    core: Arc<Core>,
+    stream: TcpStream,
+    mut reader: BufReader<TcpStream>,
+    mut raw_writer: BufWriter<TcpStream>,
+    hello: Hello,
+    peer: SocketAddr,
+) -> anyhow::Result<()> {
+    authenticate(&core, &peer, &hello, &mut raw_writer)?;
+    let pc_name = core.settings.lock().pc_name.clone();
     let speaker_ok = core.settings.lock().speaker_enabled && audio::status().speaker_ready;
     protocol::write_packet(
         &mut raw_writer,
@@ -192,6 +236,7 @@ fn handle(core: Arc<Core>, stream: TcpStream) -> anyhow::Result<()> {
                 "pc_id": core.desktop_id,
                 "os": std::env::consts::OS,
                 "speaker": speaker_ok,
+                "transfer": true,
                 "proto": protocol::PROTO_VERSION,
             }),
         ),

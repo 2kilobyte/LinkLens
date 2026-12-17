@@ -230,3 +230,34 @@ label.field { display: grid; gap: 6px; margin-bottom: 14px; font-weight: 500; }
 .toast { background: var(--text); color: var(--bg); padding: 10px 14px; border-radius: 10px; font-size: 13px; box-shadow: var(--shadow); animation: slide .2s ease-out; }
 @keyframes slide { from { transform: translateY(10px); opacity: 0 } to { transform: none; opacity: 1 } }
 .hidden { display: none !important; }
+
+/* ---------- Share page ---------- */
+textarea {
+  width: 100%; box-sizing: border-box; resize: vertical; min-height: 76px; padding: 12px 14px; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font: inherit;
+}
+textarea:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
+.msg-list { display: grid; gap: 10px; max-height: 52vh; overflow: auto; }
+.msg { padding: 12px 14px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--border); }
+.msg.in { border-left: 3px solid var(--primary-2); }
+.msg.out { border-left: 3px solid var(--primary); }
+.msg-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+.msg-head .muted { margin-left: auto; font-weight: 400; }
+.msg-text { white-space: pre-wrap; word-break: break-word; }
+.msg-actions { margin-top: 8px; }
+.dropzone {
+  display: grid; justify-items: center; gap: 8px; padding: 26px 16px; border-radius: 16px; text-align: center;
+  border: 2px dashed var(--border); background: var(--panel-2); color: var(--muted); transition: .15s;
+}
+.dropzone b { color: var(--text); }
+.dropzone.over { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+.dropzone.off { opacity: .6; }
+.xfer { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.xfer:first-child { border-top: 0; }
+.xfer .grow { flex: 1; min-width: 0; }
+.bar { height: 6px; border-radius: 99px; background: var(--panel-2); overflow: hidden; margin: 6px 0 4px; }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--primary), var(--primary-2)); transition: width .2s; }
+.xfer.done .bar i { background: var(--ok); }
+.xfer.failed .bar i, .xfer.cancelled .bar i { background: var(--muted); }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.badge-count { background: var(--primary); color: #fff; border-radius: 99px; font-size: 11px; font-weight: 700; padding: 1px 7px; }

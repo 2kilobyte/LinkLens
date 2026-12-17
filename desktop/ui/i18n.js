@@ -1,6 +1,15 @@
 // UI strings. English + Bengali.
 const STRINGS = {
   en: {
+    nav_share: 'Share', share_title: 'Share files & links', share_sub: 'Send links, text, files and whole folders between this PC and your phone. No size limit.',
+    share_need_phone: 'Connect your phone to share. Open LinkLens on the phone (version 1.1 or newer) and connect to this PC.',
+    text_links: 'Text & links', text_ph: 'Type or paste a link or text for your phone…', send: 'Send', open: 'Open',
+    from_phone: 'From phone', to_phone: 'To phone', no_messages: 'Nothing shared yet.',
+    files_folders: 'Files & folders', drop_here: 'Drop files or folders here', or: 'or',
+    send_files: 'Send files', send_folder: 'Send folder', save_to: 'Received files are saved to', open_folder: 'Open folder', change: 'Change',
+    transfers: 'Transfers', no_transfers: 'No transfers yet.', clear: 'Clear', cancel: 'Cancel', show: 'Show',
+    st_queued: 'Waiting', st_active: 'Sending', st_active_in: 'Receiving', st_done: 'Done', st_failed: 'Failed', st_cancelled: 'Cancelled',
+    files_n: 'files', got_text: 'Phone shared:', not_connected: 'Phone is not connected', nothing_to_send: 'Nothing to send',
     nav_home: 'Home', nav_camera: 'Camera', nav_audio: 'Audio', nav_setup: 'Setup', nav_obs: 'OBS & apps', nav_settings: 'Settings',
     status_waiting: 'Waiting for phone', status_connected: 'Connected',
     connect_title: 'Connect your phone',
@@ -53,6 +62,15 @@ const STRINGS = {
     toast_saved: 'Saved', toast_connected: 'connected', toast_disconnected: 'Phone disconnected',
   },
   bn: {
+    nav_share: 'শেয়ার', share_title: 'ফাইল ও লিংক শেয়ার', share_sub: 'এই পিসি আর ফোনের মধ্যে লিংক, টেক্সট, ফাইল ও পুরো ফোল্ডার পাঠান। কোনো সাইজ লিমিট নেই।',
+    share_need_phone: 'শেয়ার করতে ফোন কানেক্ট করুন। ফোনে LinkLens (১.১ বা নতুন ভার্সন) খুলে এই পিসিতে কানেক্ট করুন।',
+    text_links: 'টেক্সট ও লিংক', text_ph: 'ফোনে পাঠাতে লিংক বা টেক্সট লিখুন/পেস্ট করুন…', send: 'পাঠান', open: 'খুলুন',
+    from_phone: 'ফোন থেকে', to_phone: 'ফোনে', no_messages: 'এখনো কিছু শেয়ার হয়নি।',
+    files_folders: 'ফাইল ও ফোল্ডার', drop_here: 'ফাইল বা ফোল্ডার এখানে টেনে আনুন', or: 'অথবা',
+    send_files: 'ফাইল পাঠান', send_folder: 'ফোল্ডার পাঠান', save_to: 'পাওয়া ফাইল সেভ হয় এখানে', open_folder: 'ফোল্ডার খুলুন', change: 'পরিবর্তন',
+    transfers: 'ট্রান্সফার', no_transfers: 'এখনো কোনো ট্রান্সফার নেই।', clear: 'মুছুন', cancel: 'বাতিল', show: 'দেখান',
+    st_queued: 'অপেক্ষায়', st_active: 'পাঠানো হচ্ছে', st_active_in: 'আসছে', st_done: 'সম্পন্ন', st_failed: 'ব্যর্থ', st_cancelled: 'বাতিল',
+    files_n: 'টি ফাইল', got_text: 'ফোন শেয়ার করেছে:', not_connected: 'ফোন কানেক্টেড নয়', nothing_to_send: 'পাঠানোর মতো কিছু নেই',
     nav_home: 'হোম', nav_camera: 'ক্যামেরা', nav_audio: 'অডিও', nav_setup: 'সেটআপ', nav_obs: 'OBS ও অ্যাপ', nav_settings: 'সেটিংস',
     status_waiting: 'ফোনের অপেক্ষায়', status_connected: 'কানেক্টেড',
     connect_title: 'আপনার ফোন কানেক্ট করুন',

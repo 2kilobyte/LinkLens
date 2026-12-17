@@ -4,6 +4,7 @@ mod frame;
 mod net;
 mod protocol;
 mod server;
+mod transfer;
 mod vcam;
 mod video;
 
@@ -161,6 +162,97 @@ fn get_stats(state: tauri::State<AppState>) -> serde_json::Value {
     })
 }
 
+// ---------------------------------------------------------------- Sharing
+
+#[tauri::command]
+fn transfer_state(state: tauri::State<AppState>) -> serde_json::Value {
+    let core = &state.core;
+    let mut v = core.transfer.snapshot();
+    v["receive_dir"] = serde_json::Value::String(transfer::receive_dir(core).to_string_lossy().to_string());
+    v
+}
+
+#[tauri::command]
+fn send_text(state: tauri::State<AppState>, text: String) -> Result<(), String> {
+    state.core.transfer.send_text(&state.core, &text)
+}
+
+#[tauri::command]
+fn send_paths(state: tauri::State<AppState>, paths: Vec<String>) -> Result<String, String> {
+    state.core.transfer.send_paths(&state.core, paths.into_iter().map(std::path::PathBuf::from).collect())
+}
+
+/// Opens a file or folder picker, then sends what was picked. `kind`: "files" or "folder".
+#[tauri::command]
+async fn pick_and_send(app: tauri::AppHandle, state: tauri::State<'_, AppState>, kind: String) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let picked: Vec<std::path::PathBuf> = tauri::async_runtime::spawn_blocking(move || {
+        let d = app.dialog().file();
+        let list = if kind == "folder" {
+            d.blocking_pick_folder().map(|p| vec![p]).unwrap_or_default()
+        } else {
+            d.blocking_pick_files().unwrap_or_default()
+        };
+        list.into_iter().filter_map(|p| p.into_path().ok()).collect()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    if picked.is_empty() {
+        return Ok(None);
+    }
+    state.core.transfer.send_paths(&state.core, picked).map(Some)
+}
+
+#[tauri::command]
+fn cancel_transfer(state: tauri::State<AppState>, id: String) {
+    state.core.transfer.cancel(&state.core, &id);
+}
+
+#[tauri::command]
+fn clear_transfers(state: tauri::State<AppState>) {
+    state.core.transfer.clear_history();
+}
+
+/// Show a received file in the file manager, or open the receive folder.
+#[tauri::command]
+fn open_received(state: tauri::State<AppState>, path: Option<String>) -> Result<(), String> {
+    match path {
+        Some(p) if std::path::Path::new(&p).exists() => {
+            tauri_plugin_opener::reveal_item_in_dir(&p).map_err(|e| e.to_string())
+        }
+        _ => {
+            let dir = transfer::receive_dir(&state.core);
+            std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+            tauri_plugin_opener::open_path(dir, None::<&str>).map_err(|e| e.to_string())
+        }
+    }
+}
+
+#[tauri::command]
+async fn choose_receive_dir(app: tauri::AppHandle, state: tauri::State<'_, AppState>) -> Result<String, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let picked = tauri::async_runtime::spawn_blocking(move || app.dialog().file().blocking_pick_folder())
+        .await
+        .map_err(|e| e.to_string())?;
+    if let Some(p) = picked.and_then(|p| p.into_path().ok()) {
+        let mut s = state.core.settings.lock();
+        s.receive_dir = p.to_string_lossy().to_string();
+        s.save();
+    }
+    Ok(transfer::receive_dir(&state.core).to_string_lossy().to_string())
+}
+
+/// Open a link the phone shared (http/https only).
+#[tauri::command]
+fn open_link(url: String) -> Result<(), String> {
+    let u = url.trim();
+    let lower = u.to_ascii_lowercase();
+    if !(lower.starts_with("http://") || lower.starts_with("https://")) {
+        return Err("not a web link".into());
+    }
+    tauri_plugin_opener::open_url(u, None::<&str>).map_err(|e| e.to_string())
+}
+
 /// Start the server, video pipeline and mDNS. Shared by the GUI and `--headless`.
 pub fn start_core(
     events: Box<dyn Fn(Event) + Send + Sync>,
@@ -198,6 +290,8 @@ pub fn start_core(
         latency_us: Default::default(),
         audio_bytes: Default::default(),
         events,
+        media_busy: AtomicBool::new(false),
+        transfer: Default::default(),
     });
     let core_for_size = core.clone();
     video::spawn(
@@ -239,6 +333,7 @@ pub fn run_headless() {
             Event::PhoneStatus(v) => println!("STATUS {v}"),
             Event::Toast(t) => println!("TOAST {t}"),
             Event::SettingsChanged => {}
+            Event::Transfer(v) => println!("TRANSFER {v}"),
         }),
         Box::new(move |_| {
             f2.fetch_add(1, Ordering::Relaxed);
@@ -250,6 +345,25 @@ pub fn run_headless() {
     println!("PORT {}", core.port.lock());
     println!("PIN {}", core.pin.lock());
     println!("QR {}", net::qr_payload(&ips, *core.port.lock(), &core.pin.lock(), &core.settings.lock().pc_name));
+    // stdin: "text <message>" or "send <path>" to share with the phone
+    {
+        let core = core.clone();
+        std::thread::spawn(move || {
+            let mut line = String::new();
+            while std::io::stdin().read_line(&mut line).map(|n| n > 0).unwrap_or(false) {
+                let l = line.trim().to_string();
+                line.clear();
+                let r = if let Some(t) = l.strip_prefix("text ") {
+                    core.transfer.send_text(&core, t).map(|_| String::new())
+                } else if let Some(p) = l.strip_prefix("send ") {
+                    core.transfer.send_paths(&core, vec![std::path::PathBuf::from(p)])
+                } else {
+                    continue;
+                };
+                println!("CMD {l} -> {r:?}");
+            }
+        });
+    }
     loop {
         std::thread::sleep(std::time::Duration::from_secs(1));
         let st = &core.video.stats;
@@ -281,6 +395,7 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let handle = app.handle().clone();
             let h2 = handle.clone();
@@ -290,6 +405,7 @@ pub fn run() {
                     Event::PhoneStatus(v) => h2.emit("phone_status", v),
                     Event::Toast(t) => h2.emit("toast", t),
                     Event::SettingsChanged => h2.emit("settings_changed", ()),
+                    Event::Transfer(v) => h2.emit("transfer", v),
                 };
             });
             let h3 = handle.clone();
@@ -314,7 +430,16 @@ pub fn run() {
             send_control,
             disconnect,
             setup_vcam,
-            get_stats
+            get_stats,
+            transfer_state,
+            send_text,
+            send_paths,
+            pick_and_send,
+            cancel_transfer,
+            clear_transfers,
+            open_received,
+            choose_receive_dir,
+            open_link
         ])
         .build(tauri::generate_context!())
         .expect("error while building LinkLens")

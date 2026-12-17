@@ -36,6 +36,8 @@ pub struct Settings {
     pub trusted: Vec<TrustedDevice>,
     pub onboarding_done: bool,
     pub language: String,
+    /// Folder for files received from the phone ("" = Downloads/LinkLens)
+    pub receive_dir: String,
 }
 
 impl Default for Settings {
@@ -58,6 +60,7 @@ impl Default for Settings {
             trusted: Vec::new(),
             onboarding_done: false,
             language: "en".into(),
+            receive_dir: String::new(),
         }
     }
 }
