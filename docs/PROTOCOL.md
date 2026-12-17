@@ -1,0 +1,44 @@
+# LinkLens wire protocol (v1)
+
+The desktop app is the **server**, the phone is the **client**.
+
+- TCP port: `47321` by default (the desktop app falls back to the next free port).
+- mDNS / DNS-SD service type: `_linklens._tcp.local.` with TXT keys
+  `v` (protocol version), `id` (desktop id), `name` (PC name).
+- QR code payload: `linklens://connect?h=<ip1>,<ip2>&p=<port>&k=<pin>&n=<pc name>`
+- USB: `adb reverse tcp:47321 tcp:47321`, then the phone connects to `127.0.0.1`.
+
+## Framing
+
+Every message is one packet. All integers are big-endian.
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 1 | `type` |
+| 1 | 1 | `flags` |
+| 2 | 4 | `length` of payload in bytes (max 16 MiB) |
+| 6 | 8 | `pts` timestamp in microseconds (sender clock) |
+| 14 | n | payload |
+
+## Packet types
+
+| Type | Dir | Payload |
+|---|---|---|
+| `0x01 HELLO` | phone → pc | JSON `{proto, device_id, device_name, model, app_version, pin}` (`pin` may be empty for trusted devices) |
+| `0x02 WELCOME` | pc → phone | JSON `{ok, reason, pc_name, pc_id, os, speaker: bool}` |
+| `0x03 CONFIG` | phone → pc | JSON `{video:{enabled,width,height,fps,codec:"h264",facing:"back"/"front"}, mic:{enabled,rate,channels}, speaker:{enabled,rate,channels}}` |
+| `0x10 VIDEO_CONFIG` | phone → pc | H.264 SPS+PPS in Annex-B |
+| `0x11 VIDEO_FRAME` | phone → pc | One H.264 access unit, Annex-B. `flags & 1` = key frame |
+| `0x20 MIC_AUDIO` | phone → pc | PCM s16le, rate/channels from CONFIG (default 48000 Hz mono), 10 ms chunks |
+| `0x21 SPEAKER_AUDIO` | pc → phone | PCM s16le, 48000 Hz stereo, 10 ms chunks |
+| `0x30 CONTROL` | pc → phone | JSON `{cmd, value}`; cmds: `switch_camera`, `torch`, `zoom` (ratio), `focus_auto`, `focus_at` (`{x,y}` 0..1), `exposure` (EV index), `request_keyframe`, `mic_mute` |
+| `0x31 STATUS` | phone → pc | JSON `{battery, charging, facing, torch, zoom, zoom_max, exposure, exposure_min, exposure_max, mic_muted}` |
+| `0x40 PING` / `0x41 PONG` | both | 8-byte echo payload; used to measure round-trip latency |
+| `0x7F BYE` | both | optional UTF-8 reason |
+
+## Session flow
+
+1. Phone connects and sends `HELLO`.
+2. PC checks the PIN (or the trusted device list) and answers `WELCOME`. On failure `ok=false` and the socket is closed.
+3. Phone sends `CONFIG`, then media. It may send `CONFIG` again at any time (e.g. resolution change) followed by a new `VIDEO_CONFIG` and key frame.
+4. Phone drops video (never audio) when its send queue backs up and resumes on the next key frame.

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy – LinkLens</title>
+  <link rel="icon" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="nav"><a class="brand" href="index.html"><img src="assets/logo-192.png" alt=""><span>LinkLens</span></a></header>
+  <main class="prose">
+    <h1>Privacy policy</h1>
+    <p class="muted">Last updated: December 2026</p>
+
+    <h2 style="text-align:left">Summary</h2>
+    <p>LinkLens streams your phone's camera, microphone and your PC's audio <b>directly between your own devices on your local network</b> (Wi-Fi, hotspot or USB). We do not run servers that receive your video or audio, and we do not record, store or upload it.</p>
+
+    <h2 style="text-align:left">Data the apps handle</h2>
+    <ul>
+      <li><b>Camera and microphone</b> (Android app): used only while you stream, and sent only to the PC you connected to.</li>
+      <li><b>Local network</b>: both apps use your local network to find each other (mDNS) and to connect. A random device identifier and the device names are exchanged so the PC can remember paired phones. This stays on your devices.</li>
+      <li><b>Settings</b>: stored locally on each device.</li>
+    </ul>
+
+    <h2 style="text-align:left">Advertising</h2>
+    <p>The Android app shows ads from <b>Google AdMob</b>. Google may collect and use device identifiers (such as the advertising ID), IP address and ad interaction data to show and measure ads, as described in <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">how Google uses information from apps that use its services</a>. Where required (for example in the EEA and UK), the app asks for your consent with Google's consent form, and you can change your choice any time under Settings → Privacy &amp; ad choices.</p>
+    <p>The desktop apps contain no ads and no analytics.</p>
+
+    <h2 style="text-align:left">Children</h2>
+    <p>LinkLens is not directed at children under 13.</p>
+
+    <h2 style="text-align:left">Contact</h2>
+    <p>Questions about this policy: open an issue on our <a id="gh" href="#">GitHub page</a>.</p>
+  </main>
+  <script>
+    (function () {
+      var repo = '__GITHUB_REPO__';
+      if (repo.indexOf('__') !== 0) document.getElementById('gh').href = 'https://github.com/' + repo + '/issues';
+    })();
+  </script>
+</body>
+</html>

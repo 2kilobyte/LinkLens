@@ -1,0 +1,17 @@
+# Rust / Tauri
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+desktop/src-tauri/softcam-bin/
+desktop/node_modules/
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/*.jks
+android/keystore.properties
+*.apk
+*.aab
+# misc
+.DS_Store
+*.log

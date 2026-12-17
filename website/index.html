@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LinkLens – Use your phone as a webcam, mic & speaker for Windows and Linux</title>
+  <meta name="description" content="LinkLens turns your Android phone into a wireless HD/4K webcam for OBS, Zoom, Meet and Discord, plus a microphone and speaker for your Windows 10/11 or Linux PC. Free.">
+  <meta property="og:title" content="LinkLens – Phone as Webcam, Mic & Speaker">
+  <meta property="og:description" content="Wireless HD webcam for OBS, Zoom, Meet & Discord. Free for Windows and Linux.">
+  <meta property="og:image" content="assets/logo-192.png">
+  <meta name="github-repo" content="__GITHUB_REPO__">
+  <link rel="icon" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="#"><img src="assets/logo-192.png" alt=""><span>LinkLens</span></a>
+    <nav>
+      <a href="#features" data-i18n="nav_features">Features</a>
+      <a href="#how" data-i18n="nav_how">How it works</a>
+      <a href="#obs" data-i18n="nav_obs">OBS guide</a>
+      <a href="#faq" data-i18n="nav_faq">FAQ</a>
+      <button id="lang" class="lang" aria-label="Language">বাংলা</button>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div class="hero-text">
+      <span class="pill" data-i18n="pill">Free · No account · No watermark</span>
+      <h1 data-i18n="hero_title">Your phone is the best webcam you already own.</h1>
+      <p class="lead" data-i18n="hero_sub">LinkLens turns your Android phone into a wireless HD &amp; 4K webcam, microphone and speaker for Windows and Linux. Works in OBS, Zoom, Google Meet, Teams and Discord.</p>
+      <div class="cta">
+        <a id="primary-dl" class="btn primary" href="#download"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg><span data-i18n="download">Download</span></a>
+        <a class="btn" href="#how"><svg viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg><span data-i18n="see_how">See how it works</span></a>
+      </div>
+      <p class="small muted" id="version-line"></p>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="monitor">
+        <div class="screen">
+          <div class="obs-bar"><i></i><i></i><i></i><b>OBS Studio</b></div>
+          <div class="feed"><span class="live">LIVE</span><img src="assets/logo.svg" alt=""></div>
+        </div>
+        <div class="stand"></div>
+      </div>
+      <div class="phone"><div class="lens"></div><div class="waves"><i></i><i></i></div></div>
+    </div>
+  </section>
+
+  <section id="features" class="section">
+    <h2 data-i18n="features_title">Everything you need to go live</h2>
+    <div class="grid3">
+      <div class="feature"><div class="ic"><svg viewBox="0 0 24 24"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg></div><h3 data-i18n="f1">HD &amp; 4K webcam</h3><p data-i18n="f1d">720p, 1080p and 4K at a smooth 30 or 60 FPS with hardware H.264 encoding.</p></div>
+      <div class="feature"><div class="ic"><svg viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></div><h3 data-i18n="f2">OBS ready</h3><p data-i18n="f2d">Shows up as "LinkLens Virtual Camera" in OBS, Zoom, Meet, Teams and Discord.</p></div>
+      <div class="feature"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg></div><h3 data-i18n="f3">Wireless microphone</h3><p data-i18n="f3d">Low-latency audio in sync with video, with mute, gain and noise suppression.</p></div>
+      <div class="feature"><div class="ic"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></div><h3 data-i18n="f4">Phone as speaker</h3><p data-i18n="f4d">Hear your PC's audio on the phone or on headphones plugged into it.</p></div>
+      <div class="feature"><div class="ic"><svg viewBox="0 0 24 24"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/></svg></div><h3 data-i18n="f5">Scan &amp; connect</h3><p data-i18n="f5d">Scan a QR code or pick your PC from the list. Wi-Fi, hotspot or USB.</p></div>
+      <div class="feature"><div class="ic"><svg viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></div><h3 data-i18n="f6">Private by design</h3><p data-i18n="f6d">Video and audio go directly from your phone to your PC on your own network. Nothing is uploaded.</p></div>
+    </div>
+  </section>
+
+  <section id="download" class="section alt">
+    <h2 data-i18n="dl_title">Download LinkLens</h2>
+    <p class="center muted" data-i18n="dl_sub">Install the desktop app on your PC and the phone app on your Android phone.</p>
+    <div class="grid3 downloads">
+      <div class="dl-card">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M3 5.5 10 4.5v7H3zM11 4.4 21 3v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z" fill="currentColor" stroke="none"/></svg></div>
+        <h3>Windows 10 / 11</h3>
+        <p class="muted small" data-i18n="win_note">Includes the LinkLens Virtual Camera driver.</p>
+        <a class="btn primary" data-asset="LinkLens-Setup.exe" href="#"><span data-i18n="dl_exe">Download .exe</span></a>
+      </div>
+      <div class="dl-card">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 2c-2 0-3.5 1.8-3.5 4.5 0 1.6.4 2.6-.6 4.1C6.6 12.5 5 14.4 5 17c0 .9.3 1.6.8 2.1M12 2c2 0 3.5 1.8 3.5 4.5 0 1.6-.4 2.6.6 4.1 1.3 1.9 2.9 3.8 2.9 6.4 0 .9-.3 1.6-.8 2.1"/><path d="M8 20c1.2 1.3 6.8 1.3 8 0"/><circle cx="10.5" cy="7" r=".6"/><circle cx="13.5" cy="7" r=".6"/></svg></div>
+        <h3>Linux</h3>
+        <p class="muted small" data-i18n="linux_note">Ubuntu, Debian, Fedora, Arch… Uses v4l2loopback and PipeWire.</p>
+        <div class="row">
+          <a class="btn primary" data-asset="LinkLens-linux-amd64.deb" href="#">.deb</a>
+          <a class="btn" data-asset="LinkLens-linux-x86_64.AppImage" href="#">.AppImage</a>
+        </div>
+      </div>
+      <div class="dl-card">
+        <div class="ic"><svg viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg></div>
+        <h3>Android</h3>
+        <p class="muted small" data-i18n="android_note">Android 8.0 or newer.</p>
+        <div class="row">
+          <a class="btn primary" href="https://play.google.com/store/apps/details?id=app.linklens.android" target="_blank" rel="noopener">Google Play</a>
+          <a class="btn" data-asset="LinkLens-android.apk" href="#">APK</a>
+        </div>
+      </div>
+    </div>
+    <p class="center small muted"><a id="all-releases" href="#" data-i18n="all_releases">All versions &amp; checksums</a></p>
+  </section>
+
+  <section id="how" class="section">
+    <h2 data-i18n="how_title">Ready in 3 steps</h2>
+    <div class="steps">
+      <div class="step"><span class="num">1</span><h3 data-i18n="s1">Install both apps</h3><p data-i18n="s1d">Desktop app on your PC, LinkLens on your phone. Put both on the same Wi-Fi or your phone's hotspot.</p></div>
+      <div class="step"><span class="num">2</span><h3 data-i18n="s2">Scan the QR code</h3><p data-i18n="s2d">Open the PC app, tap "Scan QR" on the phone. Or pick your PC from the list and type the PIN.</p></div>
+      <div class="step"><span class="num">3</span><h3 data-i18n="s3">Press Start</h3><p data-i18n="s3d">Choose Webcam, Mic or Speaker and tap Start. Your phone now appears in every app.</p></div>
+    </div>
+  </section>
+
+  <section id="obs" class="section alt">
+    <h2 data-i18n="obs_title">Use it in OBS Studio</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3 data-i18n="obs_cam">Add the camera</h3>
+        <ol>
+          <li data-i18n="obs_c1">In <b>Sources</b> click <b>+</b> → <b>Video Capture Device</b>.</li>
+          <li data-i18n="obs_c2">Choose <b>LinkLens Virtual Camera</b> and press OK.</li>
+          <li data-i18n="obs_c3">For the smoothest picture set Resolution/FPS Type to Custom and match the phone (e.g. 1920×1080, 60 FPS).</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3 data-i18n="obs_mic">Add the microphone</h3>
+        <ol>
+          <li data-i18n="obs_m1">In <b>Sources</b> click <b>+</b> → <b>Audio Input Capture</b>.</li>
+          <li data-i18n="obs_m2">Linux: choose <b>LinkLens Virtual Mic</b>. Windows: choose <b>CABLE Output (VB-Audio Virtual Cable)</b>.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="section">
+    <h2 data-i18n="faq_title">FAQ</h2>
+    <details><summary data-i18n="q1">Is LinkLens really free?</summary><p data-i18n="a1">Yes. LinkLens is free and supported by ads in the phone app. 720p at 30 FPS is always free; 1080p, 4K and 60 FPS unlock for 2 hours after a short video ad. Ads never appear while you are live.</p></details>
+    <details><summary data-i18n="q2">Why do I need VB-CABLE on Windows?</summary><p data-i18n="a2">Windows only allows new microphones through signed audio drivers. The free VB-CABLE driver provides that microphone; LinkLens plays your phone's audio into it. The camera driver is included in LinkLens.</p></details>
+    <details><summary data-i18n="q3">The camera does not show up on Linux.</summary><p data-i18n="a3">Install v4l2loopback (sudo apt install v4l2loopback-dkms), then open LinkLens → Setup → "Set up virtual camera".</p></details>
+    <details><summary data-i18n="q4">How do I get the smoothest video?</summary><p data-i18n="a4">Use 5 GHz Wi-Fi or a USB cable, keep the phone charging, and pick 30 FPS on a weak network. Wired USB gives the lowest latency.</p></details>
+    <details><summary data-i18n="q5">Can I use the phone's front camera?</summary><p data-i18n="a5">Yes. Switch between front and back from the phone or from the PC app. Zoom, flashlight, focus and brightness can also be controlled from the PC.</p></details>
+  </section>
+
+  <footer class="footer">
+    <div class="brand"><img src="assets/logo-192.png" alt=""><span>LinkLens</span></div>
+    <div class="small muted">© <span id="year"></span> LinkLens · <a href="privacy.html" data-i18n="privacy">Privacy policy</a> · <a id="gh-link" href="#">GitHub</a></div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

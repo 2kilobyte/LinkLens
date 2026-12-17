@@ -1,0 +1,60 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "LinkLens",
+  "version": "1.0.0",
+  "identifier": "app.linklens.desktop",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "LinkLens",
+        "width": 1180,
+        "height": 760,
+        "minWidth": 940,
+        "minHeight": 640,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "deb",
+      "appimage"
+    ],
+    "category": "Video",
+    "shortDescription": "Use your phone as a webcam, microphone and speaker",
+    "longDescription": "LinkLens turns your Android phone into a wireless HD webcam (OBS ready), microphone and speaker for Windows and Linux.",
+    "publisher": "LinkLens",
+    "copyright": "\u00a9 2026 LinkLens",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "linux": {
+      "deb": {
+        "depends": [
+          "pulseaudio-utils | pipewire-pulse"
+        ],
+        "recommends": [
+          "v4l2loopback-dkms",
+          "v4l2loopback-utils"
+        ],
+        "files": {
+          "/etc/modprobe.d/linklens.conf": "linux/linklens-modprobe.conf",
+          "/usr/lib/modules-load.d/linklens.conf": "linux/linklens-modules-load.conf"
+        }
+      }
+    }
+  }
+}

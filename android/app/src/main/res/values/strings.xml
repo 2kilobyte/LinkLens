@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LinkLens</string>
+    <string name="tagline">Your phone as a webcam, mic &amp; speaker</string>
+
+    <!-- Onboarding -->
+    <string name="ob_welcome_title">Welcome to LinkLens</string>
+    <string name="ob_welcome_body">Use this phone as a wireless HD webcam, microphone and speaker for your Windows or Linux PC.</string>
+    <string name="ob_feat_cam">HD &amp; 4K webcam, 30/60 FPS</string>
+    <string name="ob_feat_obs">Works in OBS, Zoom, Meet, Teams, Discord</string>
+    <string name="ob_feat_mic">Wireless mic with noise suppression</string>
+    <string name="ob_feat_spk">Hear your PC audio on the phone</string>
+    <string name="ob_pc_title">Install LinkLens on your PC</string>
+    <string name="ob_pc_body">Download the free desktop app for Windows 10/11 or Linux and open it. It shows a QR code.</string>
+    <string name="ob_pc_link">Open download page</string>
+    <string name="ob_pc_share">Send link to my PC</string>
+    <string name="ob_perm_title">Allow access</string>
+    <string name="ob_perm_body">LinkLens needs these to stream. Nothing is recorded or uploaded; video goes only to your own PC.</string>
+    <string name="perm_camera">Camera</string>
+    <string name="perm_camera_why">To use the phone as a webcam</string>
+    <string name="perm_mic">Microphone</string>
+    <string name="perm_mic_why">To use the phone as a microphone</string>
+    <string name="perm_notif">Notifications</string>
+    <string name="perm_notif_why">Shows that streaming is running</string>
+    <string name="perm_wifi">Nearby Wi-Fi devices</string>
+    <string name="perm_wifi_why">To find your PC on the network</string>
+    <string name="allow">Allow</string>
+    <string name="allowed">Allowed</string>
+    <string name="next">Next</string>
+    <string name="back">Back</string>
+    <string name="skip">Skip</string>
+    <string name="get_started">Get started</string>
+
+    <!-- Home -->
+    <string name="connect_title">Connect to your PC</string>
+    <string name="connect_sub">Phone and PC must be on the same Wi-Fi or hotspot.</string>
+    <string name="scan_qr">Scan QR code</string>
+    <string name="scan_qr_sub">Fastest: scan the code shown in the LinkLens PC app</string>
+    <string name="pcs_nearby">PCs on this network</string>
+    <string name="searching">Searching…</string>
+    <string name="no_pcs">No PC found yet. Open LinkLens on your PC.</string>
+    <string name="manual_ip">Enter IP address</string>
+    <string name="usb">USB cable</string>
+    <string name="usb_help">Connect the USB cable, enable USB debugging and run on the PC:\nadb reverse tcp:47321 tcp:47321</string>
+    <string name="recent">Recent</string>
+    <string name="ip_address">IP address</string>
+    <string name="port">Port</string>
+    <string name="connect">Connect</string>
+    <string name="cancel">Cancel</string>
+    <string name="enter_pin">Enter the PIN</string>
+    <string name="enter_pin_sub">Type the 6-digit PIN shown in the LinkLens app on %1$s.</string>
+    <string name="wrong_pin">Wrong PIN, try again.</string>
+    <string name="connecting">Connecting…</string>
+    <string name="connect_failed">Could not connect. Check that the PC app is open and both devices are on the same network.</string>
+    <string name="pc_busy">Another phone is already connected to this PC.</string>
+    <string name="invalid_qr">This is not a LinkLens QR code.</string>
+
+    <!-- Stream -->
+    <string name="connected_to">Connected to %1$s</string>
+    <string name="mode">What should the phone be?</string>
+    <string name="mode_webcam">Webcam</string>
+    <string name="mode_mic">Mic</string>
+    <string name="mode_speaker">Speaker</string>
+    <string name="quality">Quality</string>
+    <string name="fps">Frame rate</string>
+    <string name="start">Start streaming</string>
+    <string name="stop">Stop</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="live">LIVE</string>
+    <string name="preview_hint">Hold the phone sideways (landscape) for a normal webcam picture.</string>
+    <string name="switch_camera">Switch</string>
+    <string name="torch">Light</string>
+    <string name="mute">Mute</string>
+    <string name="unmute">Unmute</string>
+    <string name="zoom">Zoom</string>
+    <string name="brightness">Brightness</string>
+    <string name="mic_gain">Mic volume</string>
+    <string name="noise_suppression">Noise suppression</string>
+    <string name="speaker_volume">Speaker volume</string>
+    <string name="dim_screen">Dim screen</string>
+    <string name="dim_hint">Screen dimmed to save battery. Tap to wake.</string>
+    <string name="locked_hd">Unlock HD</string>
+    <string name="unlock_title">Unlock HD quality</string>
+    <string name="unlock_body">Watch a short video to unlock 1080p, 4K and 60 FPS for 2 hours. 720p at 30 FPS is always free.</string>
+    <string name="unlock_watch">Watch video</string>
+    <string name="unlocked_until">HD unlocked until %1$s</string>
+    <string name="not_supported_60">This camera does not support 60 FPS at this resolution. Using 30 FPS.</string>
+    <string name="latency_ms">%1$d ms</string>
+    <string name="mic_on_pc">Mic on PC: pick \"%1$s\"</string>
+
+    <!-- Settings -->
+    <string name="settings">Settings</string>
+    <string name="keep_screen_on">Keep screen on while streaming</string>
+    <string name="auto_reconnect">Reconnect automatically</string>
+    <string name="privacy_options">Privacy &amp; ad choices</string>
+    <string name="get_pc_app">Get the PC app</string>
+    <string name="about">About</string>
+    <string name="version">Version %1$s</string>
+    <string name="language">Language</string>
+    <string name="forget_pcs">Forget saved PCs</string>
+
+    <!-- Notification -->
+    <string name="notif_channel">Streaming</string>
+    <string name="notif_title">LinkLens is streaming</string>
+    <string name="notif_text">To %1$s · tap to open</string>
+</resources>

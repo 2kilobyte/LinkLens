@@ -1,0 +1,358 @@
+package app.linklens.android.ui.screens
+
+import android.Manifest
+import android.app.Activity
+import android.content.pm.PackageManager
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+import android.view.WindowManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Brightness6
+import androidx.compose.material.icons.rounded.Cameraswitch
+import androidx.compose.material.icons.rounded.CenterFocusStrong
+import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.FlashlightOff
+import androidx.compose.material.icons.rounded.FlashlightOn
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.LinkOff
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MicOff
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.ZoomIn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import app.linklens.android.R
+import app.linklens.android.StreamController
+import app.linklens.android.UiState
+import app.linklens.android.ads.Ads
+import app.linklens.android.ads.BannerAd
+import app.linklens.android.ui.ChoiceChip
+import app.linklens.android.ui.ControlButton
+import app.linklens.android.ui.ModeTile
+import app.linklens.android.ui.SectionCard
+import app.linklens.android.ui.SectionTitle
+import app.linklens.android.ui.theme.Live
+import app.linklens.android.ui.theme.Ok
+import java.text.DateFormat
+import java.util.Date
+
+@Composable
+fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, onSettings: () -> Unit) {
+    val ctx = LocalContext.current
+    var dimmed by remember { mutableStateOf(false) }
+    var unlockFor by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
+        if (res.values.all { it }) StreamController.startStreaming()
+    }
+
+    fun has(p: String) = ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
+    fun start() {
+        val need = buildList {
+            if (state.webcam && !has(Manifest.permission.CAMERA)) add(Manifest.permission.CAMERA)
+            if (state.mic && !has(Manifest.permission.RECORD_AUDIO)) add(Manifest.permission.RECORD_AUDIO)
+            if (android.os.Build.VERSION.SDK_INT >= 33 && !has(Manifest.permission.POST_NOTIFICATIONS)) add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (need.isEmpty()) StreamController.startStreaming() else permLauncher.launch(need.toTypedArray())
+    }
+    fun gated(action: () -> Unit) {
+        if (state.hdUnlocked) action() else unlockFor = action
+    }
+
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Column(Modifier.fillMaxSize()) {
+            // Top bar
+            Row(
+                Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(if (state.reconnecting) Color(0xFFD97706) else Ok))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.connected_to, state.pcName), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                    if (state.streaming) {
+                        Text(
+                            "${state.latencyMs} ms · ${if (state.bitrateKbps > 1000) "%.1f Mbps".format(state.bitrateKbps / 1000f) else "${state.bitrateKbps} kbps"}",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                IconButton(onClick = onSettings) { Icon(Icons.Rounded.Settings, stringResource(R.string.settings)) }
+                IconButton(onClick = onDisconnect) { Icon(Icons.Rounded.LinkOff, stringResource(R.string.disconnect), tint = MaterialTheme.colorScheme.error) }
+            }
+
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                // Preview
+                if (state.webcam) {
+                    Preview(state)
+                    Spacer(Modifier.height(12.dp))
+                }
+
+                // Modes
+                Text(stringResource(R.string.mode), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ModeTile(Icons.Rounded.Videocam, stringResource(R.string.mode_webcam), state.webcam, Modifier.weight(1f)) { StreamController.setModes(webcam = !state.webcam) }
+                    ModeTile(Icons.Rounded.Mic, stringResource(R.string.mode_mic), state.mic, Modifier.weight(1f)) { StreamController.setModes(mic = !state.mic) }
+                    ModeTile(Icons.Rounded.VolumeUp, stringResource(R.string.mode_speaker), state.speaker, Modifier.weight(1f)) { StreamController.setModes(speaker = !state.speaker) }
+                }
+                Spacer(Modifier.height(12.dp))
+
+                // Quality
+                if (state.webcam) {
+                    SectionCard {
+                        SectionTitle(Icons.Rounded.HighQuality, stringResource(R.string.quality))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ChoiceChip("720p", state.resolution == "720p", modifier = Modifier.weight(1f)) { StreamController.setQuality(resolution = "720p") }
+                            ChoiceChip("1080p", state.resolution == "1080p", locked = !state.hdUnlocked, modifier = Modifier.weight(1f)) { gated { StreamController.setQuality(resolution = "1080p") } }
+                            ChoiceChip("4K", state.resolution == "4k", locked = !state.hdUnlocked, enabled = state.camera.uhdSupported || state.camera.width == 0, modifier = Modifier.weight(1f)) { gated { StreamController.setQuality(resolution = "4k") } }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Speed, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.fps), Modifier.weight(1f))
+                            ChoiceChip("30", state.fps == 30, modifier = Modifier.width(72.dp)) { StreamController.setQuality(fps = 30) }
+                            Spacer(Modifier.width(8.dp))
+                            ChoiceChip("60", state.fps == 60, locked = !state.hdUnlocked, modifier = Modifier.width(80.dp)) { gated { StreamController.setQuality(fps = 60) } }
+                        }
+                        if (state.fps == 60 && state.camera.width > 0 && !state.camera.fps60Supported) {
+                            Text(stringResource(R.string.not_supported_60), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
+                        }
+                        if (state.hdUnlocked) {
+                            Text(
+                                stringResource(R.string.unlocked_until, DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(StreamController.prefs.hdUnlockedUntil))),
+                                style = MaterialTheme.typography.bodySmall, color = Ok, modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                }
+
+                // Live controls
+                if (state.streaming && (state.webcam || state.mic)) {
+                    SectionCard {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            if (state.webcam) {
+                                ControlButton(Icons.Rounded.Cameraswitch, stringResource(R.string.switch_camera)) { StreamController.switchCamera() }
+                                ControlButton(
+                                    if (state.camera.torch) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff,
+                                    stringResource(R.string.torch), active = state.camera.torch, enabled = state.camera.torchAvailable,
+                                ) { StreamController.setTorch(!state.camera.torch) }
+                                ControlButton(Icons.Rounded.CenterFocusStrong, "AF") { StreamController.autoFocus() }
+                            }
+                            if (state.mic) {
+                                ControlButton(
+                                    if (state.micMuted) Icons.Rounded.MicOff else Icons.Rounded.Mic,
+                                    stringResource(if (state.micMuted) R.string.unmute else R.string.mute), active = state.micMuted,
+                                ) { StreamController.setMicMuted(!state.micMuted) }
+                            }
+                        }
+                        if (state.webcam && state.camera.zoomMax > 1f) {
+                            SliderRow(Icons.Rounded.ZoomIn, stringResource(R.string.zoom), state.camera.zoom, 1f..minOf(state.camera.zoomMax, 10f), "%.1f×".format(state.camera.zoom)) { StreamController.setZoom(it) }
+                        }
+                        if (state.webcam && state.camera.exposureMax > state.camera.exposureMin) {
+                            SliderRow(Icons.Rounded.Brightness6, stringResource(R.string.brightness), state.camera.exposure.toFloat(), state.camera.exposureMin.toFloat()..state.camera.exposureMax.toFloat(), "${state.camera.exposure}") { StreamController.setExposure(it.toInt()) }
+                        }
+                        if (state.mic) {
+                            SliderRow(Icons.Rounded.Mic, stringResource(R.string.mic_gain), state.micGain, 0f..3f, "${(state.micGain * 100).toInt()}%") { StreamController.setMicGain(it) }
+                            LinearProgressIndicator(progress = { state.micLevel.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(6.dp).clip(RoundedCornerShape(3.dp)))
+                            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.GraphicEq, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.noise_suppression), Modifier.weight(1f))
+                                Switch(checked = state.noiseSuppression, onCheckedChange = { StreamController.setNoiseSuppression(it) })
+                            }
+                            val micName = if (state.pcOs == "windows") "CABLE Output" else "LinkLens Virtual Mic"
+                            Text(stringResource(R.string.mic_on_pc, micName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                }
+                if (state.speaker) {
+                    SectionCard {
+                        SliderRow(Icons.Rounded.VolumeUp, stringResource(R.string.speaker_volume), state.speakerVolume, 0f..1f, "${(state.speakerVolume * 100).toInt()}%") { StreamController.setSpeakerVolume(it) }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                }
+                Spacer(Modifier.height(80.dp))
+            }
+
+            // Bottom: start/stop + banner
+            Column(Modifier.navigationBarsPadding()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (state.streaming) {
+                        Surface(onClick = { dimmed = true }, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.size(56.dp)) {
+                            Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.DarkMode, stringResource(R.string.dim_screen)) }
+                        }
+                        Button(
+                            onClick = { StreamController.stopStreaming() },
+                            modifier = Modifier.weight(1f).height(56.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Live),
+                            shape = RoundedCornerShape(16.dp),
+                        ) { Icon(Icons.Rounded.Stop, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.stop), fontSize = 16.sp) }
+                    } else {
+                        Button(
+                            onClick = { start() },
+                            enabled = state.webcam || state.mic || state.speaker,
+                            modifier = Modifier.weight(1f).height(56.dp),
+                            shape = RoundedCornerShape(16.dp),
+                        ) { Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.start), fontSize = 16.sp) }
+                    }
+                }
+                BannerAd()
+            }
+        }
+
+        // Battery saver: black overlay keeps streaming running
+        AnimatedVisibility(visible = dimmed, modifier = Modifier.fillMaxSize()) {
+            DisposableEffect(Unit) {
+                val w = activity.window
+                val lp = w.attributes
+                val old = lp.screenBrightness
+                lp.screenBrightness = 0.01f
+                w.attributes = lp
+                onDispose { lp.screenBrightness = old; w.attributes = lp }
+            }
+            Box(
+                Modifier.fillMaxSize().background(Color.Black).clickable { dimmed = false },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(R.string.dim_hint), color = Color(0xFF475569), textAlign = TextAlign.Center, modifier = Modifier.padding(32.dp))
+            }
+        }
+    }
+
+    unlockFor?.let { action ->
+        AlertDialog(
+            onDismissRequest = { unlockFor = null },
+            icon = { Icon(Icons.Rounded.HighQuality, null, tint = MaterialTheme.colorScheme.primary) },
+            title = { Text(stringResource(R.string.unlock_title)) },
+            text = { Text(stringResource(R.string.unlock_body)) },
+            confirmButton = {
+                Button(onClick = {
+                    unlockFor = null
+                    Ads.showRewarded(activity) {
+                        StreamController.unlockHd()
+                        action()
+                    }
+                }) { Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.unlock_watch)) }
+            },
+            dismissButton = { TextButton(onClick = { unlockFor = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun SliderRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: Float, range: ClosedFloatingPointRange<Float>, valueText: String, onChange: (Float) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(8.dp))
+        Text(label, Modifier.width(96.dp), maxLines = 1, style = MaterialTheme.typography.bodyMedium)
+        Slider(value = value.coerceIn(range), onValueChange = onChange, valueRange = range, modifier = Modifier.weight(1f))
+        Text(valueText, Modifier.width(52.dp), textAlign = TextAlign.End, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun Preview(state: UiState) {
+    val cam = state.camera
+    val aspect = if (cam.width > 0 && cam.height > 0) cam.height.toFloat() / cam.width else 9f / 16f
+    Box(
+        Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF05070F)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (state.streaming && cam.running) {
+            Box(Modifier.height(300.dp).aspectRatio(aspect)) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        SurfaceView(ctx).apply {
+                            holder.addCallback(object : SurfaceHolder.Callback {
+                                override fun surfaceCreated(h: SurfaceHolder) {
+                                    val size = StreamController.previewSize()
+                                    h.setFixedSize(size.width, size.height)
+                                }
+                                override fun surfaceChanged(h: SurfaceHolder, format: Int, width: Int, height: Int) {
+                                    val size = StreamController.previewSize()
+                                    if (width == size.width && height == size.height) StreamController.setPreviewSurface(h.surface, size)
+                                }
+                                override fun surfaceDestroyed(h: SurfaceHolder) { StreamController.setPreviewSurface(null, null) }
+                            })
+                        }
+                    },
+                )
+            }
+            Row(Modifier.align(Alignment.TopStart).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.live), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp,
+                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Live).padding(horizontal = 8.dp, vertical = 3.dp))
+                Text("${cam.height}p${cam.fps}", color = Color.White, fontSize = 11.sp,
+                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = .55f)).padding(horizontal = 8.dp, vertical = 3.dp))
+            }
+        } else {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+                Icon(Icons.Rounded.Computer, null, tint = Color(0xFF64748B), modifier = Modifier.size(40.dp))
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.preview_hint), color = Color(0xFF94A3B8), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
+                cam.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        }
+    }
+}
