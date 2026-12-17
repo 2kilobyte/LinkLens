@@ -36,12 +36,92 @@ function linklens_preload() {
 }
 add_action( 'wp_head', 'linklens_preload', 1 );
 
-function linklens_meta_description() {
-	if ( is_front_page() ) {
-		echo '<meta name="description" content="' . esc_attr__( 'Turn your Android phone into a wireless 4K webcam, microphone and speaker for Windows and Linux. Works with OBS, Zoom, Meet, Teams and Discord. Free.', 'linklens' ) . '">' . "\n";
+function linklens_faq() {
+	static $faq = null;
+	if ( null === $faq ) {
+		$faq = include get_template_directory() . '/inc/faq.php';
+		foreach ( $faq as &$f ) { $f['a'] = str_replace( '%PRIVACY%', esc_url( linklens_privacy_url() ), $f['a'] ); }
 	}
+	return $faq;
 }
-add_action( 'wp_head', 'linklens_meta_description', 2 );
+
+/* ---- SEO: description, canonical, Open Graph, Twitter card, structured data ---- */
+function linklens_seo_description() {
+	if ( is_front_page() ) {
+		return 'Turn your Android phone into a wireless HD and 4K webcam, microphone and speaker for Windows 10/11 and Linux. Works with OBS, Zoom, Google Meet, Teams and Discord. Free download.';
+	}
+	if ( is_singular() ) {
+		$p = get_post();
+		$t = has_excerpt( $p ) ? get_the_excerpt( $p ) : wp_strip_all_tags( strip_shortcodes( $p->post_content ) );
+		return wp_trim_words( preg_replace( '/\s+/', ' ', $t ), 30, '…' );
+	}
+	return get_bloginfo( 'description' );
+}
+
+function linklens_document_title( $title ) {
+	if ( is_front_page() ) {
+		return 'LinkLens: Use Your Phone as a Webcam, Mic & Speaker for PC (Windows & Linux)';
+	}
+	return $title;
+}
+add_filter( 'pre_get_document_title', 'linklens_document_title' );
+
+function linklens_seo_head() {
+	// Leave it to a dedicated SEO plugin if one is installed.
+	if ( defined( 'WPSEO_VERSION' ) || defined( 'RANK_MATH_VERSION' ) || defined( 'SITESEO_VERSION' ) || class_exists( 'AIOSEO\Plugin\AIOSEO' ) ) { return; }
+
+	$desc  = linklens_seo_description();
+	$url   = is_front_page() ? home_url( '/' ) : ( is_singular() ? get_permalink() : '' );
+	$title = wp_get_document_title();
+	$img   = get_template_directory_uri() . '/assets/og-image.jpg';
+
+	echo '<meta name="description" content="' . esc_attr( $desc ) . '">' . "\n";
+	if ( is_front_page() && $url ) {
+		echo '<link rel="canonical" href="' . esc_url( $url ) . '">' . "\n"; // core prints canonical only for single posts/pages
+	}
+	echo '<meta property="og:type" content="' . ( is_front_page() ? 'website' : 'article' ) . '">' . "\n";
+	echo '<meta property="og:site_name" content="LinkLens">' . "\n";
+	echo '<meta property="og:title" content="' . esc_attr( $title ) . '">' . "\n";
+	echo '<meta property="og:description" content="' . esc_attr( $desc ) . '">' . "\n";
+	if ( $url ) { echo '<meta property="og:url" content="' . esc_url( $url ) . '">' . "\n"; }
+	echo '<meta property="og:image" content="' . esc_url( $img ) . '">' . "\n";
+	echo '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' . "\n";
+	echo '<meta property="og:image:alt" content="A phone on a tripod streaming to a laptop as a webcam">' . "\n";
+	echo '<meta name="twitter:card" content="summary_large_image">' . "\n";
+
+	if ( ! is_front_page() ) { return; }
+
+	$downloads = array(
+		linklens_asset_url( 'LinkLens-Setup.exe' ),
+		linklens_asset_url( 'LinkLens-linux-amd64.deb' ),
+		linklens_asset_url( 'LinkLens-linux-x86_64.AppImage' ),
+		linklens_asset_url( 'LinkLens-android.apk' ),
+	);
+	if ( linklens_play_url() ) { array_unshift( $downloads, linklens_play_url() ); }
+
+	$graph = array(
+		array(
+			'@type'               => 'SoftwareApplication',
+			'name'                => 'LinkLens',
+			'description'         => $desc,
+			'url'                 => home_url( '/' ),
+			'image'               => $img,
+			'applicationCategory' => 'MultimediaApplication',
+			'operatingSystem'     => 'Windows 10, Windows 11, Linux, Android 8.0+',
+			'downloadUrl'         => $downloads,
+			'offers'              => array( '@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'USD' ),
+			'featureList'         => 'Phone as webcam up to 4K 60fps; phone as microphone; phone as PC speaker; Wi-Fi and USB; OBS Studio support',
+		),
+		array(
+			'@type'      => 'FAQPage',
+			'mainEntity' => array_map( function ( $f ) {
+				return array( '@type' => 'Question', 'name' => $f['q'], 'acceptedAnswer' => array( '@type' => 'Answer', 'text' => html_entity_decode( wp_strip_all_tags( $f['a'] ), ENT_QUOTES, 'UTF-8' ) ) );
+			}, linklens_faq() ),
+		),
+	);
+	echo '<script type="application/ld+json">' . wp_json_encode( array( '@context' => 'https://schema.org', '@graph' => $graph ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . '</script>' . "\n";
+}
+add_action( 'wp_head', 'linklens_seo_head', 2 );
 
 /* ---- Settings (Appearance → Customize → LinkLens) ---- */
 function linklens_customize( $wp_customize ) {

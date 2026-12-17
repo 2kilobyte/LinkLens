@@ -187,34 +187,12 @@ $play = linklens_play_url();
 	<div class="wrap faq-in">
 		<h2 class="section-title">Questions<br>people ask.</h2>
 		<div class="qa">
-			<details open>
-				<summary>Is it really free?</summary>
-				<p>Yes. The phone app is paid for by ads, and you can use 480p and 720p at 30&nbsp;fps without watching anything. For 1080p, 4K or 60&nbsp;fps you watch one short ad and that quality stays unlocked for the session.</p>
+			<?php foreach ( linklens_faq() as $i => $f ) : ?>
+			<details<?php echo 0 === $i ? ' open' : ''; ?>>
+				<summary><?php echo esc_html( $f['q'] ); ?></summary>
+				<p><?php echo wp_kses_post( $f['a'] ); ?></p>
 			</details>
-			<details>
-				<summary>How much delay is there?</summary>
-				<p>On a decent 5&nbsp;GHz Wi-Fi network or a USB cable the delay is low enough for calls and live streaming. The app shows the live delay in the corner so you can check your own setup. USB is the safest choice for gaming streams.</p>
-			</details>
-			<details>
-				<summary>Does it work with OBS?</summary>
-				<p>Yes. Add a <em>Video Capture Device</em> source and pick <strong>LinkLens Virtual Camera</strong>. For audio, add an <em>Audio Input Capture</em> with <strong>LinkLens Virtual Mic</strong>.</p>
-			</details>
-			<details>
-				<summary>Does my video go through your servers?</summary>
-				<p>No. The phone connects straight to your computer on your own network or over USB. There is no account and no cloud relay. See the <a href="<?php echo esc_url( linklens_privacy_url() ); ?>">privacy policy</a>.</p>
-			</details>
-			<details>
-				<summary>Windows says the camera isn’t found.</summary>
-				<p>Close any app that was open during install (Zoom, OBS, your browser) and open it again. If it still isn’t listed, run the installer once more and allow the driver prompt.</p>
-			</details>
-			<details>
-				<summary>Will it drain my phone?</summary>
-				<p>Streaming 4K for an hour uses a fair bit of battery, like any video recording. Keep the phone on a charger for long sessions; the app dims the screen while streaming to keep it cool.</p>
-			</details>
-			<details>
-				<summary>Is there a Mac or iPhone version?</summary>
-				<p>Not yet. Right now it’s Android phones with Windows and Linux computers.</p>
-			</details>
+			<?php endforeach; ?>
 		</div>
 	</div>
 </section>
