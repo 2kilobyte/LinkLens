@@ -14,7 +14,7 @@ $soon = linklens_sharing_soon_badge();
 		<div class="hero-copy">
 			<p class="kicker"><span class="tally" aria-hidden="true"></span> For Windows 10/11 &amp; Linux</p>
 			<h1>The best camera you own is already in your&nbsp;<em>pocket.</em></h1>
-			<p class="lede">LinkLens turns your Android phone into a sharp webcam, a clean microphone and a spare speaker for your computer. Over Wi-Fi or a USB cable, with up to 4K at 60&nbsp;fps. It shows up in OBS, Zoom, Meet, Teams and Discord like any other camera, and <?php echo linklens_sharing_live() ? 'it moves' : 'soon it will move'; ?> files and links between your phone and PC too.</p>
+			<p class="lede">LinkLens turns your Android phone into a sharp webcam, a clean microphone and a spare speaker for your computer. Over Wi-Fi or a USB cable, with up to 4K at 60&nbsp;fps. It shows up in OBS, Zoom, Meet, Teams and Discord like any other camera, and <?php echo linklens_sharing_live() ? 'it shares' : 'soon it will share'; ?> your phone screen (with its sound) and moves files and links between your phone and PC too.</p>
 			<div class="cta-row">
 				<a class="btn" href="#download" data-primary>Download free</a>
 				<a class="link-arrow" href="#how">See how it works</a>
@@ -103,7 +103,7 @@ $soon = linklens_sharing_soon_badge();
 <section class="share" id="share">
 	<div class="wrap">
 		<div class="share-head">
-			<h2 class="section-title">And when you just need to <em>move a file</em>.</h2>
+			<h2 class="section-title">Your <em>screen</em>, your files, your links.</h2>
 			<?php echo $soon; // phpcs:ignore WordPress.Security.EscapeOutput -- static markup ?>
 		</div>
 		<div class="share-grid">
@@ -118,6 +118,12 @@ $soon = linklens_sharing_soon_badge();
 				<h3>Text &amp; links</h3>
 				<p>Found a link on your phone you want to open on the PC? Copied an address on the PC you need on your phone? Send a link or a bit of text across in one tap, instead of emailing it to yourself.</p>
 				<ul class="ticks"><li>Links open in one click on the other side</li><li>Works both ways</li></ul>
+			</article>
+			<article>
+				<span class="num">06</span>
+				<h3>Screen share</h3>
+				<p>Show your phone screen on the PC, like a mirror, and pick it in OBS as <code>LinkLens Virtual Camera</code> to record or stream app demos, mobile games and tutorials. On Android&nbsp;10 and newer the phone’s own sound comes along too, mixed into <code>LinkLens Virtual Mic</code>.</p>
+				<ul class="ticks"><li>Up to 1440p, 30 or 60 fps</li><li>Turns with the phone</li><li>Phone sound on Android 10+</li></ul>
 			</article>
 		</div>
 	</div>
@@ -160,6 +166,7 @@ $soon = linklens_sharing_soon_badge();
 					<tr><th>Video</th><td>H.264, hardware encoded on the phone</td></tr>
 					<tr><th>Audio</th><td>48 kHz PCM, both directions</td></tr>
 					<tr><th>Sharing</th><td>Files and whole folders of any type and size, plus text and links, in both directions <?php echo $soon; // phpcs:ignore ?></td></tr>
+					<tr><th>Screen share</th><td>Phone screen as a camera source, with phone sound on Android 10+ <?php echo $soon; // phpcs:ignore ?></td></tr>
 					<tr><th>Connection</th><td>Wi-Fi, phone hotspot, or USB (adb)</td></tr>
 					<tr><th>Security</th><td>6-digit PIN pairing; nothing leaves your local network</td></tr>
 					<tr><th>Phone</th><td>Android 8.0 or newer</td></tr>

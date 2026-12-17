@@ -22,6 +22,10 @@ return array(
 		'a' => '%NEXT%Send any file, or a whole folder, from phone to PC or PC to phone. Photos, videos, ZIP archives, documents: there is no type or size limit, and files go directly over your Wi-Fi or USB cable, not through the cloud. You can also send a link or a piece of text across in one tap.',
 	),
 	array(
+		'q' => 'Can I show my phone screen in OBS or record it?',
+		'a' => '%NEXT%Pick <em>Screen</em> in the phone app and your screen shows up on the PC as <strong>LinkLens Virtual Camera</strong>, ready for OBS, recording or a call. On Android&nbsp;10 and newer the phone’s sound comes along through <strong>LinkLens Virtual Mic</strong>. A few apps, such as some streaming services, block their sound from being captured.',
+	),
+	array(
 		'q' => 'Windows says the camera isn’t found.',
 		'a' => 'Close any app that was open during install (Zoom, OBS, your browser) and open it again. If it still isn’t listed, run the installer once more and allow the driver prompt.',
 	),

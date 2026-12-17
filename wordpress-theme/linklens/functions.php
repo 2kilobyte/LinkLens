@@ -4,7 +4,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'LINKLENS_VER', '1.3.0' );
+define( 'LINKLENS_VER', '1.4.0' );
 
 function linklens_setup() {
 	add_theme_support( 'title-tag' );
@@ -114,7 +114,7 @@ function linklens_seo_head() {
 			'operatingSystem'     => 'Windows 10, Windows 11, Linux, Android 8.0+',
 			'downloadUrl'         => $downloads,
 			'offers'              => array( '@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'USD' ),
-			'featureList'         => 'Phone as webcam up to 4K 60fps; phone as microphone; phone as PC speaker; Wi-Fi and USB; OBS Studio support' . ( linklens_sharing_live() ? '; file and folder transfer between phone and PC; text and link sharing' : '' ),
+			'featureList'         => 'Phone as webcam up to 4K 60fps; phone as microphone; phone as PC speaker; Wi-Fi and USB; OBS Studio support' . ( linklens_sharing_live() ? '; phone screen sharing with phone sound; file and folder transfer between phone and PC; text and link sharing' : '' ),
 		),
 		array(
 			'@type'      => 'FAQPage',
@@ -136,7 +136,7 @@ function linklens_customize( $wp_customize ) {
 		'linklens_contact'  => array( 'Contact email (optional)', 'support@timelinesoft.com' ),
 	);
 	$wp_customize->add_setting( 'linklens_sharing_live', array( 'default' => false, 'sanitize_callback' => 'wp_validate_boolean' ) );
-	$wp_customize->add_control( 'linklens_sharing_live', array( 'label' => 'File & link sharing is released (hides the “Coming in the next update” labels)', 'section' => 'linklens', 'type' => 'checkbox' ) );
+	$wp_customize->add_control( 'linklens_sharing_live', array( 'label' => 'File & link sharing + screen share are released (hides the “Coming in the next update” labels)', 'section' => 'linklens', 'type' => 'checkbox' ) );
 	foreach ( $fields as $id => $f ) {
 		$wp_customize->add_setting( $id, array( 'default' => $f[1], 'sanitize_callback' => 'linklens_sanitize_text' ) );
 		$wp_customize->add_control( $id, array( 'label' => $f[0], 'section' => 'linklens', 'type' => 'text' ) );
