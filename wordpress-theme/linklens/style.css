@@ -26,6 +26,7 @@ Text Domain: linklens
 	--hand: 'Caveat', 'Comic Sans MS', cursive;
 	--mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
 	--wrap: 1160px;
+	color-scheme: light;
 }
 
 *, *::before, *::after { box-sizing: border-box; }

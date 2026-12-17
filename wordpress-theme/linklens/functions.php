@@ -30,6 +30,9 @@ function linklens_preload() {
 	echo '<link rel="preload" href="' . esc_url( $f . 'SchibstedGrotesk-normal.woff2' ) . '" as="font" type="font/woff2" crossorigin>' . "\n";
 	echo '<link rel="icon" href="' . esc_url( get_template_directory_uri() . '/assets/favicon.png' ) . '">' . "\n";
 	echo '<meta name="theme-color" content="#f3eee4">' . "\n";
+	// The page is designed as a light, paper-like layout: keep browsers and dark-mode extensions from inverting it.
+	echo '<meta name="color-scheme" content="light only">' . "\n";
+	echo '<meta name="darkreader-lock">' . "\n";
 }
 add_action( 'wp_head', 'linklens_preload', 1 );
 
