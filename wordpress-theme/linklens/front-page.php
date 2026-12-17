@@ -186,6 +186,9 @@ $soon = linklens_sharing_soon_badge();
 	<div class="wrap">
 		<h2 class="section-title">Get LinkLens.</h2>
 		<p class="muted dl-sub">You need two pieces: the phone app and the computer app. <span data-version></span></p>
+		<?php $dl_count = linklens_dl_display(); if ( '' !== $dl_count ) : ?>
+			<p class="dl-count"><strong data-dl-count><?php echo esc_html( $dl_count ); ?></strong> downloads for Windows &amp; Linux</p>
+		<?php endif; ?>
 		<div class="dl-grid">
 			<div class="dl" data-os="android">
 				<h3>Android</h3>
@@ -211,7 +214,7 @@ $soon = linklens_sharing_soon_badge();
 				<span class="alt muted">The camera uses <code>v4l2loopback</code>; the app helps you set it up.</span>
 			</div>
 		</div>
-		<p class="small muted checks"><a href="<?php echo esc_url( linklens_releases_url() ); ?>" rel="noopener">Release notes, older versions &amp; SHA-256 checksums</a></p>
+		<p class="small muted checks"><a href="<?php echo esc_url( linklens_releases_url() ); ?>" rel="noopener">Release notes &amp; older versions</a></p>
 	</div>
 </section>
 

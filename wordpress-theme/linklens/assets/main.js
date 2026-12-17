@@ -1,7 +1,6 @@
-/* LinkLens landing page: highlight the visitor's OS and show the latest version from GitHub. */
+/* LinkLens landing page: highlight the visitor's OS and show the latest version and download count. */
 (function () {
 	var cfg = window.LINKLENS || {};
-	var repo = cfg.repo || '2kilobyte/LinkLens';
 
 	var top = document.querySelector('.top');
 	if (top) {
@@ -20,14 +19,21 @@
 		if (primary && label) primary.textContent = label;
 	}
 
-	if (!window.fetch) return;
-	fetch('https://api.github.com/repos/' + repo + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
-		.then(function (r) { return r.ok ? r.json() : null; })
-		.then(function (rel) {
-			if (!rel || !rel.tag_name) return;
-			var when = rel.published_at ? new Date(rel.published_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
-			var text = 'Latest version ' + rel.tag_name.replace(/^v/, '') + (when ? ', released ' + when + '.' : '.');
-			document.querySelectorAll('[data-version]').forEach(function (el) { el.textContent = text; });
-		})
-		.catch(function () {});
+	if (cfg.version) {
+		var when = cfg.published ? new Date(cfg.published).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+		var text = 'Latest version ' + cfg.version + (when ? ', released ' + when + '.' : '.');
+		document.querySelectorAll('[data-version]').forEach(function (el) { el.textContent = text; });
+	}
+
+	// Live download count (only when the site owner turned it on)
+	var countEl = document.querySelector('[data-dl-count]');
+	if (cfg.dlLive && countEl && window.fetch) {
+		var refresh = function () {
+			fetch(cfg.dlLive, { cache: 'no-store' })
+				.then(function (r) { return r.ok ? r.json() : null; })
+				.then(function (d) { if (d && d.display) countEl.textContent = d.display; })
+				.catch(function () {});
+		};
+		setInterval(function () { if (!document.hidden) refresh(); }, 30000);
+	}
 })();
