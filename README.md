@@ -34,7 +34,7 @@ cd android && ./gradlew assembleDebug
 ## Ads (AdMob)
 The app ships with Google's **test** ad unit ids (`android/gradle.properties`). Before publishing set real ids
 via repository secrets `ADMOB_APP_ID`, `ADMOB_BANNER_ID`, `ADMOB_INTERSTITIAL_ID`, `ADMOB_REWARDED_ID`.
-Ad placements: banner on home/control screens, rewarded video unlocks 1080p/4K/60 FPS for 2 h (720p30 always free),
+Ad placements: banner on home/control screens, rewarded video unlocks 1080p/4K/60 FPS for the current session (720p30 always free),
 interstitial only after disconnecting (max once per 5 min). Never during a live stream.
 
 ## Releasing
@@ -42,3 +42,20 @@ Push a tag like `v1.0.0`. CI builds everything and attaches `LinkLens-Setup.exe`
 `LinkLens-linux-x86_64.AppImage`, `LinkLens-android.apk` to the GitHub Release. The website reads the latest release.
 Optional Android signing secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
 Enable Pages: Settings → Pages → Source: GitHub Actions.
+
+## Code signing policy
+Windows releases (`LinkLens-Setup.exe`) are signed.
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+- Committers and reviewers: [Repository owner](https://github.com/2kilobyte)
+- Approvers: [Repository owner](https://github.com/2kilobyte)
+
+Only binaries built by GitHub Actions from this repository are signed. Every signing request is approved manually.
+
+**Privacy:** the desktop app sends nothing to other networked systems. It only talks to the phone you pair it with on your
+own network or USB. The Android app shows Google AdMob ads; see the [privacy policy](https://linklens.timelinesoft.com/privacy-policy/).
+
+## License
+LinkLens is free software under the [GNU General Public License v3.0](LICENSE).
+As an additional permission under GPLv3 section 7, you may combine the Android app with the Google Mobile Ads SDK
+and Google Play services libraries and distribute the result. Third-party components: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
