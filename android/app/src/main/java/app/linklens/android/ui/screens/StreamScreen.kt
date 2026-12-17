@@ -48,7 +48,7 @@ import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Videocam
-import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -151,7 +151,7 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ModeTile(Icons.Rounded.Videocam, stringResource(R.string.mode_webcam), state.webcam, Modifier.weight(1f)) { StreamController.setModes(webcam = !state.webcam) }
                     ModeTile(Icons.Rounded.Mic, stringResource(R.string.mode_mic), state.mic, Modifier.weight(1f)) { StreamController.setModes(mic = !state.mic) }
-                    ModeTile(Icons.Rounded.VolumeUp, stringResource(R.string.mode_speaker), state.speaker, Modifier.weight(1f)) { StreamController.setModes(speaker = !state.speaker) }
+                    ModeTile(Icons.AutoMirrored.Rounded.VolumeUp, stringResource(R.string.mode_speaker), state.speaker, Modifier.weight(1f)) { StreamController.setModes(speaker = !state.speaker) }
                 }
                 Spacer(Modifier.height(12.dp))
 
@@ -228,7 +228,7 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
                 }
                 if (state.speaker) {
                     SectionCard {
-                        SliderRow(Icons.Rounded.VolumeUp, stringResource(R.string.speaker_volume), state.speakerVolume, 0f..1f, "${(state.speakerVolume * 100).toInt()}%") { StreamController.setSpeakerVolume(it) }
+                        SliderRow(Icons.AutoMirrored.Rounded.VolumeUp, stringResource(R.string.speaker_volume), state.speakerVolume, 0f..1f, "${(state.speakerVolume * 100).toInt()}%") { StreamController.setSpeakerVolume(it) }
                     }
                     Spacer(Modifier.height(12.dp))
                 }
