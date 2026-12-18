@@ -37,6 +37,8 @@ import app.linklens.android.ui.IconTile
 import android.media.projection.MediaProjectionManager
 import androidx.compose.material.icons.rounded.ScreenShare
 import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.StayCurrentLandscape
+import androidx.compose.material.icons.rounded.StayCurrentPortrait
 import app.linklens.android.ui.ListRow
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Share
@@ -217,8 +219,22 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
                                 },
                             )
                         }
+                        if (state.screenRunning && state.screenSingleApp != null) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                stringResource(if (state.screenSingleApp == true) R.string.screen_scope_app else R.string.screen_scope_full),
+                                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary,
+                            )
+                            if (state.screenSingleApp == true && !state.screenContentVisible) {
+                                Text(stringResource(R.string.screen_scope_app_hidden), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                        if (!state.screenRunning && android.os.Build.VERSION.SDK_INT >= 34) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(stringResource(R.string.screen_pick_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         Spacer(Modifier.height(8.dp))
-                        Text(stringResource(R.string.screen_obs_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.screen_where), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -257,9 +273,9 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
                             }
                             Spacer(Modifier.height(8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                ChoiceChip(stringResource(R.string.orient_landscape), state.orientation == "landscape", modifier = Modifier.weight(1f)) { StreamController.setOrientation("landscape") }
-                                ChoiceChip(stringResource(R.string.orient_portrait), state.orientation == "portrait", modifier = Modifier.weight(1f)) { StreamController.setOrientation("portrait") }
-                                ChoiceChip(stringResource(R.string.orient_auto), state.orientation == "auto", modifier = Modifier.weight(1f)) { StreamController.setOrientation("auto") }
+                                IconChoice(Icons.Rounded.StayCurrentLandscape, stringResource(R.string.orient_landscape), state.orientation == "landscape", Modifier.weight(1f)) { StreamController.setOrientation("landscape") }
+                                IconChoice(Icons.Rounded.StayCurrentPortrait, stringResource(R.string.orient_portrait), state.orientation == "portrait", Modifier.weight(1f)) { StreamController.setOrientation("portrait") }
+                                IconChoice(Icons.Rounded.ScreenRotation, stringResource(R.string.orient_auto), state.orientation == "auto", Modifier.weight(1f)) { StreamController.setOrientation("auto") }
                             }
                             Text(
                                 stringResource(when (state.orientation) { "portrait" -> R.string.orient_hint_portrait; "auto" -> R.string.orient_hint_auto; else -> R.string.orient_hint_landscape }),
@@ -449,6 +465,23 @@ private fun Preview(state: UiState) {
                     cam.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
             }
+        }
+    }
+}
+
+/** A square choice showing only an icon (its name is read out by screen readers). */
+@Composable
+private fun IconChoice(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) cs.primaryContainer else cs.surfaceVariant,
+        border = if (selected) androidx.compose.foundation.BorderStroke(1.5.dp, cs.primary) else null,
+        modifier = modifier.height(48.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, label, tint = if (selected) cs.primary else cs.onSurfaceVariant, modifier = Modifier.size(24.dp))
         }
     }
 }

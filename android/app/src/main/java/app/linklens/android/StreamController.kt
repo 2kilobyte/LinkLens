@@ -49,6 +49,10 @@ data class UiState(
     val screenWidth: Int = 0,
     val screenHeight: Int = 0,
     val screenRunning: Boolean = false,
+    /** Android 14+: true = one app is shared, false = the whole screen, null = not known */
+    val screenSingleApp: Boolean? = null,
+    /** Android 14+: the shared app is on screen (a hidden app shows its last picture on the PC) */
+    val screenContentVisible: Boolean = true,
     /** Also send what the phone plays (Android 10+, while the screen is shared) */
     val phoneSound: Boolean = true,
     val mic: Boolean = true,
@@ -258,7 +262,11 @@ object StreamController : Connection.Listener {
     /** Called by [StreamService] once it is in the foreground. */
     fun onProjection(mp: MediaProjection) {
         projection = mp
+        _state.update { it.copy(screenSingleApp = null, screenContentVisible = true) }
         ensureScreen().attach(mp)
+        // attach() runs on the capture thread, so start explicitly (queued right after it) instead
+        // of relying on applyMedia(), which may look before the projection is attached.
+        startScreenCapture()
         applyMedia()
     }
 
@@ -282,6 +290,7 @@ object StreamController : Connection.Listener {
             val s = _state.value
             if (s.streaming) { if (!s.webcam && !s.mic && !s.speaker) stopStreaming() else sendConfig() }
         },
+        onScope = { single, visible -> _state.update { it.copy(screenSingleApp = single, screenContentVisible = visible) } },
     ).also { screenStreamer = it }
 
     private fun startScreenCapture() {

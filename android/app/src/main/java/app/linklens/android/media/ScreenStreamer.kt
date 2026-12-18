@@ -31,6 +31,8 @@ class ScreenStreamer(
     private val onPacket: (Packet) -> Unit,
     private val onState: (width: Int, height: Int, running: Boolean) -> Unit,
     private val onProjectionStopped: () -> Unit,
+    /** Android 14+: whether the user shared one app (true) or the whole screen, and whether that content is visible now. */
+    private val onScope: (singleApp: Boolean?, visible: Boolean) -> Unit = { _, _ -> },
 ) {
     private val thread = HandlerThread("ll-screen").apply { start() }
     private val handler = Handler(thread.looper)
@@ -47,11 +49,24 @@ class ScreenStreamer(
     private var height = 0
     @Volatile var running = false
         private set
+    private var singleApp: Boolean? = null
+    private var contentVisible = true
 
     private val projectionCallback = object : MediaProjection.Callback() {
         override fun onStop() {
             handler.post { teardown() }
             onProjectionStopped()
+        }
+        // Android 14+: size of what is captured. A single shared app is smaller than the screen.
+        override fun onCapturedContentResize(width: Int, height: Int) {
+            val (sw, sh) = realScreen()
+            val full = (width >= sw - 8 && height >= sh - 8) || (width >= sh - 8 && height >= sw - 8)
+            singleApp = !full
+            onScope(singleApp, contentVisible)
+        }
+        override fun onCapturedContentVisibilityChanged(isVisible: Boolean) {
+            contentVisible = isVisible
+            onScope(singleApp, isVisible)
         }
     }
 
@@ -68,6 +83,7 @@ class ScreenStreamer(
     /** Takes ownership of [mp]. */
     fun attach(mp: MediaProjection) = handler.post {
         teardown()
+        singleApp = null; contentVisible = true
         projection = mp
         mp.registerCallback(projectionCallback, handler)
     }
@@ -138,6 +154,13 @@ class ScreenStreamer(
         } catch (e: Exception) {
             Log.e(TAG, "rotate failed", e)
         }
+    }
+
+    private fun realScreen(): Pair<Int, Int> {
+        val m = DisplayMetrics()
+        @Suppress("DEPRECATION")
+        dm.getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(m)
+        return m.widthPixels to m.heightPixels
     }
 
     /** Screen size scaled so the long side fits [maxLong], rounded to multiples of 16. */

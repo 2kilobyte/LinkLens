@@ -140,4 +140,9 @@
     <string name="orient_hint_landscape">লক করা: ফোন ঘোরালেও ছবি আড়াআড়ি (16:9) থাকবে। ফোনটা কাত করে ধরুন, উপরের অংশ বাঁ দিকে।</string>
     <string name="orient_hint_portrait">লক করা: ফোন খাড়া করে রাখার জন্য। পিসিতে ছবির মাঝের অংশ 16:9 এ দেখাবে।</string>
     <string name="orient_hint_auto">ফোন ঘোরালে ছবিও ঘুরবে।</string>
+    <string name="screen_pick_hint">পরের উইন্ডোতে <b>Entire screen / পুরো স্ক্রিন</b> বাছলে পিসিতে সব দেখাবে। <b>A single app / একটি অ্যাপ</b> বাছলে শুধু ওই অ্যাপটা দেখাবে।</string>
+    <string name="screen_scope_full">শেয়ার হচ্ছে: পুরো স্ক্রিন</string>
+    <string name="screen_scope_app">শেয়ার হচ্ছে: শুধু একটা অ্যাপ</string>
+    <string name="screen_scope_app_hidden">শেয়ার করা অ্যাপটা পেছনে আছে। পিসিতে দেখাতে অ্যাপটা খুলুন।</string>
+    <string name="screen_where">পিসিতে: LinkLens অ্যাপ → স্ক্রিন শেয়ার, আর OBS এ "LinkLens Virtual Camera" হিসেবে।</string>
 </resources>

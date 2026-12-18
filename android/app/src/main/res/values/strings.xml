@@ -153,4 +153,9 @@
     <string name="orient_hint_landscape">Locked: the picture stays landscape (16:9) even if the phone turns. Hold the phone on its side, top to the left.</string>
     <string name="orient_hint_portrait">Locked: for a phone standing upright. The PC shows the middle of the picture in 16:9.</string>
     <string name="orient_hint_auto">The picture turns when you turn the phone.</string>
+    <string name="screen_pick_hint">In the next window, choose <b>Entire screen</b> to show everything on the PC. <b>A single app</b> shows only that app.</string>
+    <string name="screen_scope_full">Sharing: your entire screen</string>
+    <string name="screen_scope_app">Sharing: one app only</string>
+    <string name="screen_scope_app_hidden">The shared app is in the background. Open it to show it on the PC.</string>
+    <string name="screen_where">On the PC: LinkLens app → Screen share, and in OBS as "LinkLens Virtual Camera".</string>
 </resources>
