@@ -38,6 +38,8 @@ pub struct Settings {
     pub language: String,
     /// Folder for files received from the phone ("" = Downloads/LinkLens)
     pub receive_dir: String,
+    /// Closing the window keeps LinkLens running in the system tray
+    pub close_to_tray: bool,
 }
 
 impl Default for Settings {
@@ -61,6 +63,7 @@ impl Default for Settings {
             onboarding_done: false,
             language: "en".into(),
             receive_dir: String::new(),
+            close_to_tray: true,
         }
     }
 }

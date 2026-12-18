@@ -408,6 +408,7 @@ function pageSettings() {
         <label class="field">${t('language')}
           <select id="lang"><option value="en" ${s.language === 'en' ? 'selected' : ''}>English</option><option value="bn" ${s.language === 'bn' ? 'selected' : ''}>বাংলা</option></select></label>
         <div class="toggle-row"><div class="grow"><b>${t('show_preview')}</b></div><label class="switch"><input type="checkbox" data-setting="preview_enabled" ${s.preview_enabled ? 'checked' : ''}><span></span></label></div>
+        <div class="toggle-row"><div class="grow"><div><b>${t('close_to_tray')}</b></div><div>${t('close_to_tray_sub')}</div></div><label class="switch"><input type="checkbox" data-setting="close_to_tray" ${s.close_to_tray ? 'checked' : ''}><span></span></label></div>
         <div class="toggle-row"><div class="grow"><b>${t('remember')}</b></div><label class="switch"><input type="checkbox" data-setting="remember_devices" ${s.remember_devices ? 'checked' : ''}><span></span></label></div>
         <button class="btn primary" id="saveName" style="margin-top:12px">${t('save')}</button>
       </div>

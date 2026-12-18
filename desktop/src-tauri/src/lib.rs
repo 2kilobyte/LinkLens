@@ -383,6 +383,45 @@ pub fn run_headless() {
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+static TRAY_OK: AtomicBool = AtomicBool::new(false);
+
+fn show_main(app: &tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+/// Tray icon: click (or "Open LinkLens") shows the window, "Quit" exits for real.
+fn setup_tray(app: &tauri::App, bn: bool) -> tauri::Result<()> {
+    use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+    use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+    let open = MenuItem::with_id(app, "open", if bn { "LinkLens খুলুন" } else { "Open LinkLens" }, true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", if bn { "বন্ধ করুন (Quit)" } else { "Quit LinkLens" }, true, None::<&str>)?;
+    let sep = PredefinedMenuItem::separator(app)?;
+    let menu = Menu::with_items(app, &[&open, &sep, &quit])?;
+    let mut b = TrayIconBuilder::with_id("main")
+        .tooltip("LinkLens")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, ev| match ev.id().as_ref() {
+            "open" => show_main(app),
+            "quit" => app.exit(0),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, ev| {
+            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = ev {
+                show_main(tray.app_handle());
+            }
+        });
+    if let Some(icon) = app.default_window_icon() {
+        b = b.icon(icon.clone());
+    }
+    b.build(app)?;
+    Ok(())
+}
+
 pub fn run() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
     audio::cleanup();
@@ -420,8 +459,24 @@ pub fn run() {
                     let _ = h4.emit("vcam_changed", (w, h));
                 }),
             )?;
+            let bn = core.settings.lock().language == "bn";
             app.manage(AppState { core, _adv: Mutex::new(adv) });
+            // Without a tray (e.g. a Linux desktop with no tray support) closing quits as before.
+            match setup_tray(app, bn) {
+                Ok(()) => TRAY_OK.store(true, Ordering::Relaxed),
+                Err(e) => log::warn!("no system tray: {e}"),
+            }
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            // Closing the window keeps LinkLens running in the tray (Quit is in the tray menu).
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let keep = TRAY_OK.load(Ordering::Relaxed) && window.app_handle().try_state::<AppState>().map(|s| s.core.settings.lock().close_to_tray).unwrap_or(false);
+                if keep {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             get_state,
