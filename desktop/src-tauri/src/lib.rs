@@ -121,20 +121,23 @@ fn apply_settings(core: &Core, s: &Settings) {
 
 /// A window with only the phone screen (can be captured in OBS with Window Capture).
 #[tauri::command]
-fn open_screen_window(app: tauri::AppHandle, state: tauri::State<AppState>) -> Result<(), String> {
+async fn open_screen_window(app: tauri::AppHandle) -> Result<(), String> {
+    // async: on Windows, creating a window from a sync command blocks WebView2 (blank window).
     if let Some(w) = app.get_webview_window("screen") {
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
+        video::SCREEN_WINDOW.store(true, Ordering::Relaxed);
         return Ok(());
     }
-    let port = state.core.obs_port.ok_or("screen page unavailable")?;
-    let url = format!("http://127.0.0.1:{port}/screen").parse::<tauri::Url>().map_err(|e| e.to_string())?;
-    tauri::WebviewWindowBuilder::new(&app, "screen", tauri::WebviewUrl::External(url))
+    // The window is a page of the app itself and gets frames as events: no network involved.
+    tauri::WebviewWindowBuilder::new(&app, "screen", tauri::WebviewUrl::App("screen.html".into()))
         .title("LinkLens - Phone screen")
         .inner_size(480.0, 860.0)
+        .min_inner_size(200.0, 200.0)
         .build()
         .map_err(|e| e.to_string())?;
+    video::SCREEN_WINDOW.store(true, Ordering::Relaxed);
     Ok(())
 }
 
@@ -533,7 +536,13 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            // Closing the window keeps LinkLens running in the tray (Quit is in the tray menu).
+            if window.label() == "screen" {
+                if let tauri::WindowEvent::Destroyed = event {
+                    video::SCREEN_WINDOW.store(false, Ordering::Relaxed);
+                }
+                return;
+            }
+            // Closing the main window keeps LinkLens running in the tray (Quit is in the tray menu).
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 let keep = TRAY_OK.load(Ordering::Relaxed) && window.app_handle().try_state::<AppState>().map(|s| s.core.settings.lock().close_to_tray).unwrap_or(false);
                 if keep {

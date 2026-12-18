@@ -110,6 +110,8 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
     val ctx = LocalContext.current
     var dimmed by remember { mutableStateOf(false) }
     var unlockFor by remember { mutableStateOf<(() -> Unit)?>(null) }
+    // Screen sharing is unlocked by a rewarded ad each time it is switched on.
+    var unlockScreen by remember { mutableStateOf<(() -> Unit)?>(null) }
     val projLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         val data = res.data
         if (res.resultCode == Activity.RESULT_OK && data != null) StreamController.startScreenShare(res.resultCode, data)
@@ -182,8 +184,10 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
                     }
                     ModeTile(Icons.Rounded.ScreenShare, stringResource(R.string.mode_screen), state.screen, Modifier.weight(1f)) {
                         if (state.screen) StreamController.setModes(screen = false)
-                        else if (state.streaming) askScreen() // needs the system "start recording" consent
-                        else StreamController.setModes(screen = true)
+                        else unlockScreen = {
+                            if (state.streaming) askScreen() // needs the system "start recording" consent
+                            else StreamController.setModes(screen = true)
+                        }
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -392,6 +396,21 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
         }
     }
 
+    unlockScreen?.let { action ->
+        AlertDialog(
+            onDismissRequest = { unlockScreen = null },
+            icon = { Icon(Icons.Rounded.ScreenShare, null, tint = MaterialTheme.colorScheme.primary) },
+            title = { Text(stringResource(R.string.unlock_screen_title)) },
+            text = { Text(stringResource(R.string.unlock_screen_body)) },
+            confirmButton = {
+                Button(onClick = {
+                    unlockScreen = null
+                    Ads.showRewarded(activity) { action() }
+                }) { Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.unlock_watch)) }
+            },
+            dismissButton = { TextButton(onClick = { unlockScreen = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
     unlockFor?.let { action ->
         AlertDialog(
             onDismissRequest = { unlockFor = null },

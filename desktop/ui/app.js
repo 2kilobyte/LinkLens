@@ -167,17 +167,12 @@ function screenPreviewBox() {
   return `<div class="preview">${inner}${isScreen() ? '<div class="overlay"><span class="live">LIVE</span></div>' : ''}</div>`;
 }
 
-function goFullscreen() {
-  const el = document.querySelector('#screenBox .preview') || document.querySelector('.preview');
-  if (el && el.requestFullscreen) el.requestFullscreen().catch(() => {});
-}
-
 function screenCard() {
   return `<div class="card screen-card">
     <div class="row between">
       <h3 style="margin:0">${icon('monitor')} ${t('screen_live')}</h3>
       <div class="row">
-        <button class="btn sm" data-fullscreen>${icon('external', 14)} ${t('fullscreen')}</button>
+        <button class="btn sm" data-screenwin>${icon('external', 14)} ${t('screen_window')}</button>
         <button class="btn sm primary" data-nav-go="screen">${t('open_screen')}</button>
       </div>
     </div>
@@ -193,8 +188,7 @@ function pageScreen() {
     <div class="grid two">
       <div class="card" id="screenBox">${screenPreviewBox()}
         <div class="row" style="margin-top:12px;justify-content:flex-end">
-          <button class="btn" id="screenWin">${icon('external', 16)} ${t('screen_window')}</button>
-          <button class="btn" data-fullscreen ${on ? '' : 'disabled'}>${icon('monitor', 16)} ${t('fullscreen')}</button>
+          <button class="btn" data-screenwin>${icon('external', 16)} ${t('screen_window')}</button>
         </div>
       </div>
       <div class="grid" style="align-content:start">
@@ -732,9 +726,7 @@ function bindPage() {
   root.querySelectorAll('[data-rot]').forEach((b) => (b.onclick = () => saveSettings({ rotation: Number(b.dataset.rot) }, true)));
   root.querySelectorAll('[data-rotate]').forEach((b) => (b.onclick = () => saveSettings({ rotation: (S.state.settings.rotation + 90) % 360 }, true)));
   root.querySelectorAll('[data-nav-go]').forEach((b) => (b.onclick = () => { S.page = b.dataset.navGo; render(); }));
-  root.querySelectorAll('[data-fullscreen]').forEach((b) => (b.onclick = goFullscreen));
-  const sw = $('#screenWin');
-  if (sw) sw.onclick = () => invoke('open_screen_window').catch((e) => toast(String(e)));
+  root.querySelectorAll('[data-screenwin]').forEach((b) => (b.onclick = () => invoke('open_screen_window').catch((e) => toast(String(e)))));
   root.querySelectorAll('[data-forget]').forEach((b) => (b.onclick = async () => { S.state = await invoke('forget_device', { id: b.dataset.forget }); render(); }));
   root.querySelectorAll('[data-onboard-again]').forEach((b) => (b.onclick = () => saveSettings({ onboarding_done: false }, true)));
   const dc = $('#disconnect');

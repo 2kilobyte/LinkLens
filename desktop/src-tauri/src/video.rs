@@ -76,6 +76,9 @@ pub enum Role {
 }
 
 /// Starts a pipeline. Returns its slot (the camera's is handed to the screen pipeline).
+/// The "Phone screen" window is open.
+pub static SCREEN_WINDOW: AtomicBool = AtomicBool::new(false);
+
 pub fn spawn(shared: Arc<VideoShared>, rx: Receiver<VideoMsg>, on_preview: PreviewFn, on_size: SizeFn, role: Role) -> Arc<SlotPair> {
     let slot: Arc<SlotPair> = Arc::new((Mutex::new(Slot::default()), parking_lot::Condvar::new()));
     let s2 = slot.clone();
@@ -397,9 +400,13 @@ fn output_screen(
                 mjpeg.publish(jpg);
             }
         }
-        if shared.preview_enabled.load(Ordering::Relaxed) && last_preview.elapsed() >= Duration::from_millis(66) {
+        // The separate "Phone screen" window gets a sharper, smoother picture than the in-app preview.
+        let win = SCREEN_WINDOW.load(Ordering::Relaxed);
+        let gap = if win { 33 } else { 66 };
+        if (win || shared.preview_enabled.load(Ordering::Relaxed)) && last_preview.elapsed() >= Duration::from_millis(gap) {
             last_preview = Instant::now();
-            if let Some(jpg) = frame.preview_jpeg(1280, 72) {
+            let (long, q) = if win { (1920, 85) } else { (1280, 72) };
+            if let Some(jpg) = frame.preview_jpeg(long, q) {
                 on_preview(format!("data:image/jpeg;base64,{}", base64::engine::general_purpose::STANDARD.encode(jpg)));
             }
         }

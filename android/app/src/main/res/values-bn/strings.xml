@@ -74,6 +74,8 @@
     <string name="locked_hd">HD আনলক</string>
     <string name="unlock_title">HD কোয়ালিটি আনলক করুন</string>
     <string name="unlock_body">একটা ছোট ভিডিও দেখে এই সেশনে এই কোয়ালিটি ব্যবহার করুন। 720p 30 FPS সবসময় ফ্রি।</string>
+    <string name="unlock_screen_title">স্ক্রিন শেয়ার আনলক করুন</string>
+    <string name="unlock_screen_body">একটা ছোট ভিডিও দেখে ফোনের স্ক্রিন পিসিতে শেয়ার করুন।</string>
     <string name="unlock_watch">ভিডিও দেখুন</string>
     <string name="unlocked_session">এই সেশনের জন্য HD আনলক</string>
     <string name="not_supported_60">এই ক্যামেরা এই রেজোলিউশনে 60 FPS সাপোর্ট করে না। 30 FPS ব্যবহার হচ্ছে।</string>

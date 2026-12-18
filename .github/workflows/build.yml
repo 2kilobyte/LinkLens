@@ -25,7 +25,7 @@ jobs:
       - id: v
         shell: bash
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/[vV]* ]]; then NAME="${GITHUB_REF#refs/tags/}"; NAME="${NAME#[vV]}"; else NAME="1.2.4"; fi
+          if [[ "$GITHUB_REF" == refs/tags/[vV]* ]]; then NAME="${GITHUB_REF#refs/tags/}"; NAME="${NAME#[vV]}"; else NAME="1.2.5"; fi
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "code=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
 
