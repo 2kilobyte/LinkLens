@@ -354,8 +354,13 @@ object StreamController : Connection.Listener {
     }
 
     private fun applyMedia() {
-        val s = _state.value
         val c = conn ?: return
+        if (!c.screenStream && _state.value.webcam && _state.value.screen) {
+            // Reconnected to an older PC app that has one video slot: keep the screen.
+            prefs.webcam = false
+            _state.update { it.copy(webcam = false) }
+        }
+        val s = _state.value
         // Webcam
         if (s.webcam) {
             if (camera?.state?.running != true) restartCamera()

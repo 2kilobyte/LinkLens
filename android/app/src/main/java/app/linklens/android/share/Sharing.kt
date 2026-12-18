@@ -48,6 +48,8 @@ data class TransferItem(
     val state: String = "queued",
     /** Received single file: content:// or file:// to open it */
     val openUri: String? = null,
+    /** Received: sub-folder under Download/LinkLens that holds the whole batch (common parent) */
+    val folder: List<String>? = null,
     val error: String? = null,
 )
 
@@ -75,7 +77,7 @@ object Sharing {
     private val _state = MutableStateFlow(ShareState())
     val state: StateFlow<ShareState> = _state
 
-    /** Emits the name of each batch received completely from the PC. */
+    /** Emits the item id of each batch received completely from the PC. */
     private val _received = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val received: SharedFlow<String> = _received
 
@@ -361,6 +363,8 @@ object Sharing {
                     upsert(TransferItem(itemId, true, o.optString("batch_name"), o.optInt("batch_files", 1), bytes = o.optLong("batch_bytes", size), state = "active"))
                 }
                 val parts = safeParts(o.optString("path"))
+                val dir = parts.dropLast(1)
+                setItem(itemId) { it.copy(folder = it.folder?.let { f -> f.zip(dir).takeWhile { (a, b) -> a == b }.map { x -> x.first } } ?: dir) }
                 try {
                     cur[0] = InFile(o.optString("id"), batch, Sink.create(app, parts), size)
                 } catch (e: Exception) {
@@ -392,11 +396,10 @@ object Sharing {
                 if (f.written == f.size) {
                     val uri = f.sink.finish()
                     var finished = false
-                    var batchName = ""
                     setItem(itemId) {
                         val filesDone = it.filesDone + 1
                         val last = filesDone >= it.files
-                        if (last) { finished = true; batchName = it.name }
+                        if (last) finished = true
                         it.copy(
                             filesDone = filesDone,
                             state = if (last) "done" else it.state,
@@ -404,7 +407,7 @@ object Sharing {
                             openUri = if (it.files == 1) uri?.toString() else null,
                         )
                     }
-                    if (finished) _received.tryEmit(batchName)
+                    if (finished) _received.tryEmit(itemId)
                 } else {
                     f.sink.abort()
                     setItem(itemId) { it.copy(state = "failed", error = "incomplete") }
@@ -501,7 +504,7 @@ object Sharing {
                     onFinish = {
                         tmp.renameTo(file)
                         android.media.MediaScannerConnection.scanFile(ctx, arrayOf(file.absolutePath), null, null)
-                        Uri.fromFile(file)
+                        runCatching { androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file) }.getOrNull()
                     },
                     onAbort = { tmp.delete() },
                 )

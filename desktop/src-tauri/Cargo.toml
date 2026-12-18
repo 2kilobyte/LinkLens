@@ -1,6 +1,6 @@
 [package]
 name = "linklens-desktop"
-version = "1.2.5"
+version = "1.2.6"
 license = "GPL-3.0-only"
 description = "LinkLens - use your phone as a webcam, microphone and speaker"
 authors = ["LinkLens"]

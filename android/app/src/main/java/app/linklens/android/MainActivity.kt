@@ -65,11 +65,15 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 // Ad after files from the PC have arrived (only while LinkLens is on screen)
+                // and a dialog to open the file, or the folder when several files came.
+                var justReceived by remember { mutableStateOf<app.linklens.android.share.TransferItem?>(null) }
                 LaunchedEffect(Unit) {
-                    Sharing.received.collect {
+                    Sharing.received.collect { id ->
+                        justReceived = Sharing.state.value.items.firstOrNull { it.id == id }
                         if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) Ads.showForTransfer(this@MainActivity)
                     }
                 }
+                justReceived?.let { item -> ReceivedDialog(item) { justReceived = null } }
                 // Ask for every runtime permission up front (once per launch, after onboarding), so
                 // switching on camera, mic or screen share later never stops for a prompt.
                 val permAsk = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -176,4 +180,36 @@ class MainActivity : ComponentActivity() {
         }
         openShare.value = true
     }
+}
+
+@androidx.compose.runtime.Composable
+private fun ReceivedDialog(item: app.linklens.android.share.TransferItem, onDismiss: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val single = item.files == 1 && item.openUri?.startsWith("content:") == true
+    val sizeText = android.text.format.Formatter.formatShortFileSize(ctx, item.bytes)
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.received_title)) },
+        text = {
+            androidx.compose.material3.Text(
+                if (single) androidx.compose.ui.res.stringResource(R.string.received_one, item.name)
+                else androidx.compose.ui.res.stringResource(R.string.received_many, item.files, sizeText)
+            )
+        },
+        confirmButton = {
+            androidx.compose.material3.Button(onClick = {
+                onDismiss()
+                if (single) app.linklens.android.share.Open.file(ctx, item.openUri)
+                else app.linklens.android.share.Open.folder(ctx, item.folder.orEmpty())
+            }) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(if (single) R.string.open else R.string.open_folder)) }
+        },
+        dismissButton = {
+            androidx.compose.foundation.layout.Row {
+                if (single) androidx.compose.material3.TextButton(onClick = {
+                    onDismiss(); app.linklens.android.share.Open.folder(ctx, item.folder.orEmpty())
+                }) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.open_folder)) }
+                androidx.compose.material3.TextButton(onClick = onDismiss) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.close)) }
+            }
+        },
+    )
 }

@@ -115,6 +115,11 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
     val projLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         val data = res.data
         if (res.resultCode == Activity.RESULT_OK && data != null) StreamController.startScreenShare(res.resultCode, data)
+        else if (!StreamController.state.value.streaming) {
+            // Screen capture refused: start the rest (camera, mic, speaker) anyway.
+            StreamController.setModes(screen = false)
+            StreamController.startStreaming()
+        }
     }
     fun askScreen() {
         val mpm = ctx.getSystemService(MediaProjectionManager::class.java)

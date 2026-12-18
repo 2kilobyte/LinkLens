@@ -37,6 +37,9 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Folder
+import app.linklens.android.share.Open
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Link
@@ -195,6 +198,10 @@ fun ShareScreen(connected: Boolean, onBack: () -> Unit) {
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(stringResource(R.string.received_in, Sharing.receiveFolderLabel()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { Open.folder(ctx) }, contentPadding = PaddingValues(horizontal = 0.dp)) {
+                    Icon(Icons.Rounded.FolderOpen, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.open_received_folder))
+                }
             }
 
             // Transfers
@@ -272,15 +279,14 @@ private fun TransferRow(ctx: Context, it: TransferItem) {
         }
         if (it.state == "active" || it.state == "queued") {
             IconButton(onClick = { Sharing.cancel(it.id) }) { Icon(Icons.Rounded.Close, stringResource(R.string.cancel)) }
-        } else if (it.state == "done" && it.openUri?.startsWith("content:") == true) {
-            IconButton(onClick = {
-                val uri = Uri.parse(it.openUri)
-                val type = ctx.contentResolver.getType(uri) ?: "*/*"
-                val ok = runCatching {
-                    ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
-                }.isSuccess
-                if (!ok) Toast.makeText(ctx, R.string.cannot_open, Toast.LENGTH_SHORT).show()
-            }) { Icon(Icons.AutoMirrored.Rounded.OpenInNew, stringResource(R.string.open)) }
+        } else if (it.incoming && it.state == "done") {
+            // One file: open it. Several files or a folder: open the folder they were saved in.
+            if (it.files == 1 && it.openUri?.startsWith("content:") == true) {
+                IconButton(onClick = { Open.folder(ctx, it.folder.orEmpty()) }) { Icon(Icons.Rounded.Folder, stringResource(R.string.open_folder)) }
+                IconButton(onClick = { Open.file(ctx, it.openUri) }) { Icon(Icons.AutoMirrored.Rounded.OpenInNew, stringResource(R.string.open)) }
+            } else {
+                IconButton(onClick = { Open.folder(ctx, it.folder.orEmpty()) }) { Icon(Icons.Rounded.FolderOpen, stringResource(R.string.open_folder)) }
+            }
         }
     }
 }

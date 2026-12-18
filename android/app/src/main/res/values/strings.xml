@@ -160,4 +160,11 @@
     <string name="screen_scope_app">Sharing: one app only</string>
     <string name="screen_scope_app_hidden">The shared app is in the background. Open it to show it on the PC.</string>
     <string name="screen_where">On the PC: LinkLens app → Screen share. The screen is its own source (add it to OBS as a Browser Source with the link shown there); the camera stays on \"LinkLens Virtual Camera\", so you can use both at once.</string>
+    <string name="files_saved_in">Saved in %1$s</string>
+    <string name="open_folder">Open folder</string>
+    <string name="open_received_folder">Open received files</string>
+    <string name="received_title">Received from PC</string>
+    <string name="received_one">%1$s has arrived.</string>
+    <string name="received_many">%1$d files have arrived (%2$s).</string>
+    <string name="close">Close</string>
 </resources>
