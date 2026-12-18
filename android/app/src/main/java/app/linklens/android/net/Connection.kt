@@ -32,16 +32,22 @@ class Connection(
         fun onSpeakerAudio(pcm: ByteArray)
         fun onClosed(reason: String?)
         fun onNeedKeyFrame()
+        fun onNeedScreenKeyFrame() {}
     }
 
     var listener: Listener? = null
     val pcName: String = welcome.optString("pc_name", host)
     val pcId: String = welcome.optString("pc_id", "")
     val speakerAvailable: Boolean = welcome.optBoolean("speaker", false)
+    /** The PC takes the phone screen as a separate stream, so camera and screen can run together. */
+    val screenStream: Boolean = welcome.optBoolean("screen_stream", false)
 
     private val lock = Object()
     private val priority = ArrayDeque<Packet>()
     private val video = ArrayDeque<Packet>()
+    private val screen = ArrayDeque<Packet>()
+    private var screenWaitingForKey = false
+    private var screenTurn = false
     private val closed = AtomicBoolean(false)
     private var waitingForKey = false
     val latencyMs = AtomicLong(0)
@@ -59,7 +65,18 @@ class Connection(
     fun send(p: Packet) {
         if (closed.get()) return
         synchronized(lock) {
-            if (p.isVideo) {
+            if (p.isScreen) {
+                val key = p.type == Proto.SCREEN_CONFIG || (p.flags and Proto.FLAG_KEYFRAME) != 0
+                if (screenWaitingForKey && !key) return
+                if (key) screenWaitingForKey = false
+                if (screen.size >= 8 && !key) {
+                    screen.clear()
+                    screenWaitingForKey = true
+                    listener?.onNeedScreenKeyFrame()
+                    return
+                }
+                screen.addLast(p)
+            } else if (p.isVideo) {
                 val key = p.type == Proto.VIDEO_CONFIG || (p.flags and Proto.FLAG_KEYFRAME) != 0
                 if (waitingForKey && !key) return
                 if (key) waitingForKey = false
@@ -85,13 +102,17 @@ class Connection(
         try {
             while (!closed.get()) {
                 val p: Packet = synchronized(lock) {
-                    while (priority.isEmpty() && video.isEmpty() && !closed.get()) lock.wait(200)
+                    while (priority.isEmpty() && video.isEmpty() && screen.isEmpty() && !closed.get()) lock.wait(200)
                     if (closed.get()) return
-                    priority.pollFirst() ?: video.pollFirst()
+                    // Audio/control first; camera and screen take turns so neither starves the other.
+                    priority.pollFirst() ?: run {
+                        screenTurn = !screenTurn
+                        if (screenTurn) screen.pollFirst() ?: video.pollFirst() else video.pollFirst() ?: screen.pollFirst()
+                    }
                 } ?: continue
                 writePacket(out, p)
                 bytesSent.addAndGet(p.payload.size.toLong() + Proto.HEADER)
-                val more = synchronized(lock) { priority.isNotEmpty() || video.isNotEmpty() }
+                val more = synchronized(lock) { priority.isNotEmpty() || video.isNotEmpty() || screen.isNotEmpty() }
                 if (!more) out.flush()
             }
         } catch (e: Exception) {

@@ -48,6 +48,11 @@ pub struct Core {
     pub to_phone: Mutex<Option<Sender<Packet>>>,
     pub video_tx: Sender<VideoMsg>,
     pub video: Arc<VideoShared>,
+    pub screen_tx: Sender<VideoMsg>,
+    pub screen: Arc<VideoShared>,
+    /// Port of the local OBS page with only the phone screen
+    pub obs_port: Option<u16>,
+    pub screen_on_vcam: Arc<AtomicBool>,
     pub kick: AtomicBool,
     pub latency_us: AtomicU64,
     pub audio_bytes: AtomicU64,
@@ -205,6 +210,7 @@ fn end_session(core: &Core) {
     core.transfer.drop_link();
     let had = core.session.lock().take().is_some();
     let _ = core.video_tx.try_send(VideoMsg::Idle);
+    let _ = core.screen_tx.try_send(VideoMsg::Idle);
     if had {
         core.emit(Event::Session(None));
     }
@@ -237,6 +243,7 @@ fn handle(
                 "os": std::env::consts::OS,
                 "speaker": speaker_ok,
                 "transfer": true,
+                "screen_stream": true,
                 "proto": protocol::PROTO_VERSION,
             }),
         ),
@@ -275,6 +282,7 @@ fn handle(
 
     let mut media = Media { mic: None, speaker: None };
     let mut waiting_key = false;
+    let mut screen_waiting_key = false;
     stream.set_read_timeout(None)?;
 
     // --- Timer thread: pings, key frame requests, kick and dead-peer watchdog.
@@ -285,6 +293,7 @@ fn handle(
         let alive = writer_alive.clone();
         std::thread::Builder::new().name("session-timer".into()).spawn(move || {
             let mut last_kf_req = Instant::now() - Duration::from_secs(5);
+            let mut last_skf_req = Instant::now() - Duration::from_secs(5);
             let mut last_ping = Instant::now();
             while !done.load(Ordering::Relaxed) {
                 std::thread::sleep(Duration::from_millis(100));
@@ -302,6 +311,10 @@ fn handle(
                 if core.video.want_keyframe.swap(false, Ordering::Relaxed) && last_kf_req.elapsed() > Duration::from_millis(500) {
                     last_kf_req = Instant::now();
                     let _ = tx.try_send(Packet::json(ptype::CONTROL, &serde_json::json!({"cmd": "request_keyframe"})));
+                }
+                if core.screen.want_keyframe.swap(false, Ordering::Relaxed) && last_skf_req.elapsed() > Duration::from_millis(500) {
+                    last_skf_req = Instant::now();
+                    let _ = tx.try_send(Packet::json(ptype::CONTROL, &serde_json::json!({"cmd": "request_keyframe", "value": "screen"})));
                 }
                 if last_ping.elapsed() > Duration::from_secs(2) {
                     last_ping = Instant::now();
@@ -325,6 +338,33 @@ fn handle(
                 apply_config(&core, &cfg, &mut media, &tx);
                 if !cfg.video.enabled {
                     let _ = core.video_tx.try_send(VideoMsg::Idle);
+                }
+                if !cfg.screen.enabled {
+                    let _ = core.screen_tx.try_send(VideoMsg::Idle);
+                }
+            }
+            ptype::SCREEN_CONFIG => {
+                screen_waiting_key = false;
+                let _ = core.screen_tx.send_timeout(VideoMsg::Config(pkt.payload), Duration::from_millis(200));
+            }
+            ptype::SCREEN_FRAME => {
+                let key = pkt.flags & protocol::FLAG_KEYFRAME != 0;
+                if (screen_waiting_key || core.screen_tx.len() >= 4) && !key {
+                    core.screen.stats.dropped.fetch_add(1, Ordering::Relaxed);
+                    if !screen_waiting_key {
+                        screen_waiting_key = true;
+                        core.screen.want_keyframe.store(true, Ordering::Relaxed);
+                    }
+                    continue;
+                }
+                match core.screen_tx.try_send(VideoMsg::Frame { data: pkt.payload, key }) {
+                    Ok(()) => screen_waiting_key = false,
+                    Err(TrySendError::Full(_)) => {
+                        core.screen.stats.dropped.fetch_add(1, Ordering::Relaxed);
+                        screen_waiting_key = true;
+                        core.screen.want_keyframe.store(true, Ordering::Relaxed);
+                    }
+                    Err(TrySendError::Disconnected(_)) => break Err(anyhow::anyhow!("screen thread gone")),
                 }
             }
             ptype::VIDEO_CONFIG => {

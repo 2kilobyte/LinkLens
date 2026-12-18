@@ -19,6 +19,9 @@ object Proto {
     const val CONFIG = 0x03
     const val VIDEO_CONFIG = 0x10
     const val VIDEO_FRAME = 0x11
+    /** Phone screen as its own stream, next to the camera (PCs that say "screen_stream") */
+    const val SCREEN_CONFIG = 0x12
+    const val SCREEN_FRAME = 0x13
     const val MIC_AUDIO = 0x20
     const val SPEAKER_AUDIO = 0x21
     const val CONTROL = 0x30
@@ -42,6 +45,7 @@ object Proto {
 
 class Packet(val type: Int, val payload: ByteArray, val flags: Int = 0, val pts: Long = Proto.nowUs()) {
     val isVideo get() = type == Proto.VIDEO_FRAME || type == Proto.VIDEO_CONFIG
+    val isScreen get() = type == Proto.SCREEN_FRAME || type == Proto.SCREEN_CONFIG
 }
 
 fun writePacket(out: OutputStream, p: Packet) {

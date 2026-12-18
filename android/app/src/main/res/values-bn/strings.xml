@@ -144,5 +144,5 @@
     <string name="screen_scope_full">শেয়ার হচ্ছে: পুরো স্ক্রিন</string>
     <string name="screen_scope_app">শেয়ার হচ্ছে: শুধু একটা অ্যাপ</string>
     <string name="screen_scope_app_hidden">শেয়ার করা অ্যাপটা পেছনে আছে। পিসিতে দেখাতে অ্যাপটা খুলুন।</string>
-    <string name="screen_where">পিসিতে: LinkLens অ্যাপ → স্ক্রিন শেয়ার, আর OBS এ "LinkLens Virtual Camera" হিসেবে।</string>
+    <string name="screen_where">পিসিতে: LinkLens অ্যাপ → স্ক্রিন শেয়ার। স্ক্রিন আলাদা সোর্স (ওখানে দেখানো লিংক দিয়ে OBS এ Browser Source হিসেবে যোগ করুন); ক্যামেরা থাকে \"LinkLens Virtual Camera\" তে, তাই দুটো একসাথে চালানো যায়।</string>
 </resources>

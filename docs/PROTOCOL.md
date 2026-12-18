@@ -69,3 +69,22 @@ sanitised (`..`, absolute paths and characters invalid on Windows are removed). 
 The phone can send its screen instead of the camera. Nothing new on the wire: `CONFIG.video.facing`
 is `"screen"`, `rotation` is `0`, and width/height change when the phone is rotated (a new
 `VIDEO_CONFIG` + key frame follows). The PC treats it like camera video (preview, virtual camera).
+
+## Separate screen stream (app 1.2.4)
+
+A PC app that sets `"screen_stream": true` in WELCOME takes the phone screen as a second,
+independent video stream, so camera and screen can run at the same time.
+
+| Type | Dir | Payload |
+|---|---|---|
+| `0x12 SCREEN_CONFIG` | phone → pc | H.264 SPS+PPS of the screen stream, Annex-B |
+| `0x13 SCREEN_FRAME` | phone → pc | One H.264 access unit of the screen stream. `flags & 1` = key frame |
+
+- `CONFIG` gains `screen:{enabled,width,height,fps,codec:"h264",facing:"screen",rotation:0}`;
+  `video` then always describes the camera only.
+- The PC asks for a screen key frame with `CONTROL {"cmd":"request_keyframe","value":"screen"}`.
+- The PC shows the camera on the virtual camera and the screen on its Screen share page, in a
+  separate window, and at `http://127.0.0.1:47330/screen` (MJPEG at `/screen.mjpg`; ports
+  47330–47339) for an OBS Browser Source. While the camera is off, the screen also goes to the
+  virtual camera (setting `screen_on_vcam`).
+- Without `screen_stream` the phone falls back to the 1.2 behaviour above (one video at a time).

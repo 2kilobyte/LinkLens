@@ -13,6 +13,7 @@ const S = {
   fps: 0,
   kbps: 0,
   preview: null,
+  screenPreview: null,
   phone: null,
   onboardStep: 0,
   busy: false,
@@ -146,12 +147,28 @@ function statsRow() {
 /** The phone is sharing its screen (not the camera). */
 function isScreen() {
   const sess = S.state && S.state.session;
-  const v = sess && sess.config && sess.config.video;
-  return !!(v && v.enabled && v.facing === 'screen');
+  const c = sess && sess.config;
+  if (!c) return false;
+  return !!((c.screen && c.screen.enabled) || (c.video && c.video.enabled && c.video.facing === 'screen'));
+}
+/** Old phone apps send the screen in place of the camera (one stream). */
+function legacyScreen() {
+  const c = S.state && S.state.session && S.state.session.config;
+  return !!(c && c.video && c.video.enabled && c.video.facing === 'screen' && !(c.screen && c.screen.enabled));
+}
+
+function screenPreviewBox() {
+  if (legacyScreen()) return previewBox();
+  const st = S.state;
+  let inner;
+  if (!st.settings.preview_enabled) inner = `<div class="empty">${icon('video', 36)}<div>${t('preview_off')}</div></div>`;
+  else if (isScreen() && S.screenPreview) inner = `<img id="spv" src="${S.screenPreview}" alt="">`;
+  else inner = `<div class="empty">${icon('monitor', 36)}<div>${t('screen_off_hint')}</div></div>`;
+  return `<div class="preview">${inner}${isScreen() ? '<div class="overlay"><span class="live">LIVE</span></div>' : ''}</div>`;
 }
 
 function goFullscreen() {
-  const el = document.querySelector('.preview');
+  const el = document.querySelector('#screenBox .preview') || document.querySelector('.preview');
   if (el && el.requestFullscreen) el.requestFullscreen().catch(() => {});
 }
 
@@ -164,7 +181,7 @@ function screenCard() {
         <button class="btn sm primary" data-nav-go="screen">${t('open_screen')}</button>
       </div>
     </div>
-    <p class="muted small" style="margin:8px 0 0">${t('screen_obs_tip')}</p>
+    <p class="muted small" style="margin:8px 0 0">${legacyScreen() ? t('screen_obs_tip') : t('screen_sep_tip')}</p>
   </div>`;
 }
 
@@ -174,23 +191,29 @@ function pageScreen() {
     <h1 class="page-title">${t('screen_title')}</h1>
     <p class="page-sub">${t('screen_sub')}</p>
     <div class="grid two">
-      <div class="card">${previewBox()}${statsRow()}
+      <div class="card" id="screenBox">${screenPreviewBox()}
         <div class="row" style="margin-top:12px;justify-content:flex-end">
-          <button class="btn" data-fullscreen ${on ? '' : 'disabled'}>${icon('external', 16)} ${t('fullscreen')}</button>
+          <button class="btn" id="screenWin">${icon('external', 16)} ${t('screen_window')}</button>
+          <button class="btn" data-fullscreen ${on ? '' : 'disabled'}>${icon('monitor', 16)} ${t('fullscreen')}</button>
         </div>
       </div>
       <div class="grid" style="align-content:start">
-        ${on ? '' : `<div class="tip" style="margin:0">${icon('phone')}<div>${t('screen_off_hint')}</div></div>`}
+        ${legacyScreen() ? `<div class="tip" style="margin:0">${icon('alert')}<div>${t('screen_old_phone')}</div></div>` : ''}
         <div class="card">
-          <h3>${icon('layers')} ${t('screen_how')}</h3>
-          <ol class="steps">
-            <li><span class="num">1</span><div>${t('screen_step1')}</div></li>
-            <li><span class="num">2</span><div>${t('screen_step2')}</div></li>
+          <h3>${icon('layers')} ${t('screen_obs_title')}</h3>
+          <p class="muted small" style="margin-top:0">${t('screen_obs_text')}</p>
+          ${S.state.obs_screen_url ? `<div class="code"><span class="ellipsis">${esc(S.state.obs_screen_url)}</span><button class="btn sm" data-copy="${esc(S.state.obs_screen_url)}">${icon('copy', 14)}</button></div>` : ''}
+          <ol class="steps" style="margin-top:12px">
+            <li><span class="num">1</span><div>${t('screen_obs1')}</div></li>
+            <li><span class="num">2</span><div>${t('screen_obs2')}</div></li>
             <li><span class="num">3</span><div>${t('screen_step3')}</div></li>
           </ol>
-          <p class="muted small" style="margin:6px 0 0">${t('screen_audio_tip')}</p>
+          <p class="muted small" style="margin:6px 0 0">${t('screen_obs_window')}</p>
         </div>
-        ${outputsCard()}
+        <div class="card">
+          <div class="toggle-row"><div class="grow"><div><b>${t('screen_on_vcam')}</b></div><div>${t('screen_on_vcam_sub')}</div></div>
+            <label class="switch"><input type="checkbox" data-setting="screen_on_vcam" ${S.state.settings.screen_on_vcam ? 'checked' : ''}><span></span></label></div>
+        </div>
       </div>
     </div>`;
 }
@@ -265,7 +288,7 @@ function pageHome() {
     ${isScreen() ? screenCard() : ''}
     <div class="grid two">
       <div class="card">${previewBox()}${statsRow()}</div>
-      <div class="grid" style="align-content:start">${outputsCard()}${isScreen() ? '' : quickControls()}</div>
+      <div class="grid" style="align-content:start">${outputsCard()}${legacyScreen() ? '' : quickControls()}</div>
     </div>`;
 }
 
@@ -710,6 +733,8 @@ function bindPage() {
   root.querySelectorAll('[data-rotate]').forEach((b) => (b.onclick = () => saveSettings({ rotation: (S.state.settings.rotation + 90) % 360 }, true)));
   root.querySelectorAll('[data-nav-go]').forEach((b) => (b.onclick = () => { S.page = b.dataset.navGo; render(); }));
   root.querySelectorAll('[data-fullscreen]').forEach((b) => (b.onclick = goFullscreen));
+  const sw = $('#screenWin');
+  if (sw) sw.onclick = () => invoke('open_screen_window').catch((e) => toast(String(e)));
   root.querySelectorAll('[data-forget]').forEach((b) => (b.onclick = async () => { S.state = await invoke('forget_device', { id: b.dataset.forget }); render(); }));
   root.querySelectorAll('[data-onboard-again]').forEach((b) => (b.onclick = () => saveSettings({ onboarding_done: false }, true)));
   const dc = $('#disconnect');
@@ -778,6 +803,13 @@ async function main() {
     S.phone = e.payload;
     // Re-render controls only when something visible changed (avoid breaking slider drags)
     if (!prev || prev.torch !== S.phone.torch || prev.zoom_max !== S.phone.zoom_max || prev.facing !== S.phone.facing) render();
+  });
+  listen('screen_preview', (e) => {
+    const first = !S.screenPreview;
+    S.screenPreview = e.payload;
+    const img = $('#spv');
+    if (img) img.src = e.payload;
+    else if (first && S.page === 'screen') render();
   });
   listen('preview', (e) => {
     const first = !S.preview;

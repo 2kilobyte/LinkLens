@@ -58,11 +58,32 @@ pub struct VideoShared {
 pub type PreviewFn = Box<dyn Fn(String) + Send>;
 pub type SizeFn = Box<dyn Fn(u32, u32) + Send>;
 
-pub fn spawn(shared: Arc<VideoShared>, rx: Receiver<VideoMsg>, on_preview: PreviewFn, on_size: SizeFn) {
+/// Newest decoded picture waiting for the output thread. `screen` is the phone screen offered
+/// to the virtual camera while the phone camera is off.
+#[derive(Default)]
+pub struct Slot {
+    cam: Option<Frame>,
+    screen: Option<(Frame, Instant)>,
+}
+pub type SlotPair = (Mutex<Slot>, parking_lot::Condvar);
+
+/// Where a pipeline's pictures go.
+pub enum Role {
+    /// Phone camera: virtual camera + preview
+    Camera,
+    /// Phone screen (second stream): preview, OBS page, and the virtual camera while the camera is off
+    Screen { cam_slot: Arc<SlotPair>, mjpeg: Arc<crate::obs::Hub>, settings_vcam: Arc<AtomicBool> },
+}
+
+/// Starts a pipeline. Returns its slot (the camera's is handed to the screen pipeline).
+pub fn spawn(shared: Arc<VideoShared>, rx: Receiver<VideoMsg>, on_preview: PreviewFn, on_size: SizeFn, role: Role) -> Arc<SlotPair> {
+    let slot: Arc<SlotPair> = Arc::new((Mutex::new(Slot::default()), parking_lot::Condvar::new()));
+    let s2 = slot.clone();
     std::thread::Builder::new()
         .name("video".into())
-        .spawn(move || run(shared, rx, on_preview, on_size))
+        .spawn(move || run(shared, rx, on_preview, on_size, role, s2))
         .expect("spawn video thread");
+    slot
 }
 
 pub fn channel() -> (Sender<VideoMsg>, Receiver<VideoMsg>) {
@@ -141,14 +162,16 @@ impl Pipeline {
 /// handed to the output thread through a one-slot mailbox, so slow output work (rotation,
 /// 16:9 composition, virtual camera, preview) never delays decoding or builds up latency:
 /// if output falls behind, it simply skips to the newest picture.
-fn run(shared: Arc<VideoShared>, rx: Receiver<VideoMsg>, on_preview: PreviewFn, on_size: SizeFn) {
-    let slot: Arc<(Mutex<Option<Frame>>, parking_lot::Condvar)> = Arc::new((Mutex::new(None), parking_lot::Condvar::new()));
+fn run(shared: Arc<VideoShared>, rx: Receiver<VideoMsg>, on_preview: PreviewFn, on_size: SizeFn, role: Role, slot: Arc<SlotPair>) {
     let (ctl_tx, ctl_rx) = crossbeam_channel::unbounded::<OutMsg>();
     let out = {
         let (shared, slot) = (shared.clone(), slot.clone());
         std::thread::Builder::new()
             .name("video-out".into())
-            .spawn(move || output(shared, slot, ctl_rx, on_preview, on_size))
+            .spawn(move || match role {
+                Role::Camera => output(shared, slot, ctl_rx, on_preview, on_size),
+                Role::Screen { cam_slot, mjpeg, settings_vcam } => output_screen(shared, slot, ctl_rx, on_preview, cam_slot, mjpeg, settings_vcam),
+            })
             .expect("spawn video output thread")
     };
     let mut decoder: Option<Decoder> = None;
@@ -206,7 +229,7 @@ fn run(shared: Arc<VideoShared>, rx: Receiver<VideoMsg>, on_preview: PreviewFn, 
                 shared.stats.decode_us.store(t0.elapsed().as_micros() as u64, Ordering::Relaxed);
                 if let Some(frame) = decoded {
                     let (m, cv) = &*slot;
-                    if m.lock().replace(frame).is_some() {
+                    if m.lock().cam.replace(frame).is_some() {
                         shared.stats.dropped.fetch_add(1, Ordering::Relaxed);
                     }
                     cv.notify_one();
@@ -227,7 +250,7 @@ enum OutMsg {
 
 fn output(
     shared: Arc<VideoShared>,
-    slot: Arc<(Mutex<Option<Frame>>, parking_lot::Condvar)>,
+    slot: Arc<SlotPair>,
     ctl: Receiver<OutMsg>,
     on_preview: PreviewFn,
     on_size: SizeFn,
@@ -239,6 +262,7 @@ fn output(
     let mut last_preview = Instant::now() - Duration::from_secs(10);
     let mut last_standby = Instant::now() - Duration::from_secs(10);
     let mut live = false;
+    let mut screen_live = Instant::now() - Duration::from_secs(10);
     loop {
         while let Ok(m) = ctl.try_recv() {
             match m {
@@ -251,14 +275,32 @@ fn output(
                 }
             }
         }
-        let next = {
+        let (next, shown_screen) = {
             let (m, cv) = &*slot;
             let mut g = m.lock();
-            if g.is_none() {
+            if g.cam.is_none() && g.screen.is_none() {
                 cv.wait_for(&mut g, Duration::from_millis(100));
             }
-            g.take()
+            let cam = g.cam.take();
+            // The phone screen stands in only while no camera picture has come for a moment.
+            let camera_idle = !live || last_frame.elapsed() > Duration::from_millis(700);
+            let scr = match g.screen.take() {
+                Some((f, t)) if cam.is_none() && camera_idle && t.elapsed() < Duration::from_secs(1) => Some(f),
+                _ => None,
+            };
+            (cam, scr)
         };
+        if let Some(f) = shown_screen {
+            screen_live = Instant::now();
+            p.ensure_cam(f.w, f.h, 30);
+            p.push(&f);
+            if shared.preview_enabled.load(Ordering::Relaxed) && last_preview.elapsed() >= Duration::from_millis(66) {
+                last_preview = Instant::now();
+                if let Some(jpg) = f.preview_jpeg(640, 72) {
+                    on_preview(format!("data:image/jpeg;base64,{}", base64::engine::general_purpose::STANDARD.encode(jpg)));
+                }
+            }
+        }
         if let Some(frame) = next {
             let t = *shared.transform.lock();
             let auto = if shared.auto_rotate.load(Ordering::Relaxed) { shared.phone_rotation.load(Ordering::Relaxed) } else { 0 };
@@ -291,7 +333,7 @@ fn output(
         }
         // Keep the virtual camera alive with a standby picture when no video is flowing,
         // so OBS/Zoom keep the device selected.
-        if !live || last_frame.elapsed() > Duration::from_millis(1500) {
+        if (!live || last_frame.elapsed() > Duration::from_millis(1500)) && screen_live.elapsed() > Duration::from_millis(1500) {
             if last_standby.elapsed() >= Duration::from_millis(100) {
                 last_standby = Instant::now();
                 let (w, h) = p.cam.as_ref().map(|c| c.size()).unwrap_or((sw as usize, sh as usize));
@@ -304,6 +346,61 @@ fn output(
                 }
                 let s = standby.clone();
                 p.push(&s);
+            }
+        }
+    }
+}
+
+/// Output of the phone-screen stream: preview in the app, the OBS page (MJPEG), and the
+/// virtual camera while the phone camera is off (if allowed in settings).
+fn output_screen(
+    shared: Arc<VideoShared>,
+    slot: Arc<SlotPair>,
+    ctl: Receiver<OutMsg>,
+    on_preview: PreviewFn,
+    cam_slot: Arc<SlotPair>,
+    mjpeg: Arc<crate::obs::Hub>,
+    settings_vcam: Arc<AtomicBool>,
+) {
+    let mut last_preview = Instant::now() - Duration::from_secs(10);
+    let mut last_jpeg = Instant::now() - Duration::from_secs(10);
+    loop {
+        while let Ok(m) = ctl.try_recv() {
+            match m {
+                OutMsg::Shutdown => return,
+                OutMsg::Idle => mjpeg.clear(),
+                OutMsg::Reconfigure => {}
+            }
+        }
+        let next = {
+            let (m, cv) = &*slot;
+            let mut g = m.lock();
+            if g.cam.is_none() {
+                cv.wait_for(&mut g, Duration::from_millis(200));
+            }
+            g.cam.take()
+        };
+        let Some(frame) = next else { continue };
+        shared.stats.frames.fetch_add(1, Ordering::Relaxed);
+        shared.stats.width.store(frame.w as u32, Ordering::Relaxed);
+        shared.stats.height.store(frame.h as u32, Ordering::Relaxed);
+        if settings_vcam.load(Ordering::Relaxed) {
+            let (tw, th) = crate::frame::wide_size(frame.w, frame.h);
+            let wide = if (frame.w, frame.h) == (tw, th) { frame.clone() } else { frame.fit_blur_into(tw, th) };
+            let (m, cv) = &*cam_slot;
+            m.lock().screen = Some((wide, Instant::now()));
+            cv.notify_one();
+        }
+        if mjpeg.has_clients() && last_jpeg.elapsed() >= Duration::from_millis(30) {
+            last_jpeg = Instant::now();
+            if let Some(jpg) = frame.preview_jpeg(1920, 85) {
+                mjpeg.publish(jpg);
+            }
+        }
+        if shared.preview_enabled.load(Ordering::Relaxed) && last_preview.elapsed() >= Duration::from_millis(66) {
+            last_preview = Instant::now();
+            if let Some(jpg) = frame.preview_jpeg(1280, 72) {
+                on_preview(format!("data:image/jpeg;base64,{}", base64::engine::general_purpose::STANDARD.encode(jpg)));
             }
         }
     }

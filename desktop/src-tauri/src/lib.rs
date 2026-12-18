@@ -1,6 +1,7 @@
 mod audio;
 mod config;
 pub mod frame;
+mod obs;
 mod net;
 mod protocol;
 mod server;
@@ -39,6 +40,8 @@ struct StateDto {
     vcam_device: Option<String>,
     vcam_error: Option<String>,
     audio: audio::AudioStatus,
+    /// Local page with only the phone screen (OBS Browser Source)
+    obs_screen_url: Option<String>,
 }
 
 fn build_state(core: &Core) -> StateDto {
@@ -63,6 +66,7 @@ fn build_state(core: &Core) -> StateDto {
         vcam_device: core.video.vcam_device.lock().clone(),
         vcam_error: core.video.vcam_error.lock().clone(),
         audio: audio::status(),
+        obs_screen_url: core.obs_port.map(|p| format!("http://127.0.0.1:{p}/screen")),
     }
 }
 
@@ -108,9 +112,30 @@ fn apply_settings(core: &Core, s: &Settings) {
     let prev = core.video.vcam_enabled.swap(s.vcam_enabled, Ordering::Relaxed);
     core.video.preview_enabled.store(s.preview_enabled, Ordering::Relaxed);
     core.video.auto_rotate.store(s.auto_rotate, Ordering::Relaxed);
+    core.screen.preview_enabled.store(s.preview_enabled, Ordering::Relaxed);
+    core.screen_on_vcam.store(s.screen_on_vcam, Ordering::Relaxed);
     if prev != s.vcam_enabled {
         let _ = core.video_tx.try_send(VideoMsg::Reconfigure);
     }
+}
+
+/// A window with only the phone screen (can be captured in OBS with Window Capture).
+#[tauri::command]
+fn open_screen_window(app: tauri::AppHandle, state: tauri::State<AppState>) -> Result<(), String> {
+    if let Some(w) = app.get_webview_window("screen") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+        return Ok(());
+    }
+    let port = state.core.obs_port.ok_or("screen page unavailable")?;
+    let url = format!("http://127.0.0.1:{port}/screen").parse::<tauri::Url>().map_err(|e| e.to_string())?;
+    tauri::WebviewWindowBuilder::new(&app, "screen", tauri::WebviewUrl::External(url))
+        .title("LinkLens - Phone screen")
+        .inner_size(480.0, 860.0)
+        .build()
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 #[tauri::command]
@@ -159,6 +184,10 @@ fn get_stats(state: tauri::State<AppState>) -> serde_json::Value {
         "vcam_device": c.video.vcam_device.lock().clone(),
         "vcam_error": c.video.vcam_error.lock().clone(),
         "vcam_size": *c.video.vcam_size.lock(),
+        "screen_frames": c.screen.stats.frames.load(Ordering::Relaxed),
+        "screen_bytes": c.screen.stats.bytes.load(Ordering::Relaxed),
+        "screen_width": c.screen.stats.width.load(Ordering::Relaxed),
+        "screen_height": c.screen.stats.height.load(Ordering::Relaxed),
     })
 }
 
@@ -257,6 +286,7 @@ fn open_link(url: String) -> Result<(), String> {
 pub fn start_core(
     events: Box<dyn Fn(Event) + Send + Sync>,
     on_preview: video::PreviewFn,
+    on_screen_preview: video::PreviewFn,
     on_vcam: Box<dyn Fn(u32, u32) + Send + Sync>,
 ) -> anyhow::Result<(Arc<Core>, Option<net::Advertiser>)> {
     let settings = Settings::load();
@@ -275,6 +305,23 @@ pub fn start_core(
         screen: AtomicBool::new(false),
     });
     let (video_tx, video_rx) = video::channel();
+    let screen = Arc::new(VideoShared {
+        stats: VideoStats::default(),
+        transform: Mutex::new(Transform { rotation: 0, mirror: false, flip: false }),
+        vcam_enabled: AtomicBool::new(false),
+        preview_enabled: AtomicBool::new(settings.preview_enabled),
+        want_keyframe: AtomicBool::new(false),
+        vcam_device: Mutex::new(None),
+        vcam_error: Mutex::new(None),
+        vcam_size: Mutex::new((1280, 720)),
+        phone_rotation: Default::default(),
+        auto_rotate: AtomicBool::new(false),
+        screen: AtomicBool::new(true),
+    });
+    let (screen_tx, screen_rx) = video::channel();
+    let screen_on_vcam = Arc::new(AtomicBool::new(settings.screen_on_vcam));
+    let mjpeg = Arc::new(obs::Hub::default());
+    let obs_port = obs::serve(mjpeg.clone());
     let listener = server::bind(settings.port)?;
     let port = listener.local_addr()?.port();
     let pc_name = settings.pc_name.clone();
@@ -287,6 +334,10 @@ pub fn start_core(
         to_phone: Mutex::new(None),
         video_tx,
         video: video.clone(),
+        screen_tx,
+        screen: screen.clone(),
+        obs_port,
+        screen_on_vcam: screen_on_vcam.clone(),
         kick: AtomicBool::new(false),
         latency_us: Default::default(),
         audio_bytes: Default::default(),
@@ -295,7 +346,7 @@ pub fn start_core(
         transfer: Default::default(),
     });
     let core_for_size = core.clone();
-    video::spawn(
+    let cam_slot = video::spawn(
         video,
         video_rx,
         on_preview,
@@ -310,6 +361,14 @@ pub fn start_core(
             }
             on_vcam(w, h);
         }),
+        video::Role::Camera,
+    );
+    video::spawn(
+        screen,
+        screen_rx,
+        on_screen_preview,
+        Box::new(|_, _| {}),
+        video::Role::Screen { cam_slot, mjpeg, settings_vcam: screen_on_vcam },
     );
     server::serve(core.clone(), listener);
     let adv = match net::Advertiser::start(&pc_name, &desktop_id, port) {
@@ -339,6 +398,7 @@ pub fn run_headless() {
         Box::new(move |_| {
             f2.fetch_add(1, Ordering::Relaxed);
         }),
+        Box::new(|_| {}),
         Box::new(|w, h| println!("VCAM {w}x{h}")),
     )
     .expect("start");
@@ -450,10 +510,14 @@ pub fn run() {
             });
             let h3 = handle.clone();
             let h4 = handle.clone();
+            let h5 = handle.clone();
             let (core, adv) = start_core(
                 events,
                 Box::new(move |jpg| {
                     let _ = h3.emit("preview", jpg);
+                }),
+                Box::new(move |jpg| {
+                    let _ = h5.emit("screen_preview", jpg);
                 }),
                 Box::new(move |w: u32, h: u32| {
                     let _ = h4.emit("vcam_changed", (w, h));
@@ -495,7 +559,8 @@ pub fn run() {
             clear_transfers,
             open_received,
             choose_receive_dir,
-            open_link
+            open_link,
+            open_screen_window
         ])
         .build(tauri::generate_context!())
         .expect("error while building LinkLens")

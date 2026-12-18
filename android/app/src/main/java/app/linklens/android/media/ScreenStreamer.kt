@@ -49,6 +49,8 @@ class ScreenStreamer(
     private var height = 0
     @Volatile var running = false
         private set
+    /** Send as its own stream (SCREEN_*) instead of in place of the camera (VIDEO_*). */
+    @Volatile var separate = false
     private var singleApp: Boolean? = null
     private var contentVisible = true
 
@@ -215,11 +217,11 @@ class ScreenStreamer(
                         buf.get(data)
                         if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) {
                             csd = data
-                            onPacket(Packet(Proto.VIDEO_CONFIG, data))
+                            onPacket(Packet(if (separate) Proto.SCREEN_CONFIG else Proto.VIDEO_CONFIG, data))
                         } else {
                             val key = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
                             val payload = if (key && csd != null) csd!! + data else data
-                            onPacket(Packet(Proto.VIDEO_FRAME, payload, if (key) Proto.FLAG_KEYFRAME else 0, info.presentationTimeUs))
+                            onPacket(Packet(if (separate) Proto.SCREEN_FRAME else Proto.VIDEO_FRAME, payload, if (key) Proto.FLAG_KEYFRAME else 0, info.presentationTimeUs))
                         }
                     }
                     codec.releaseOutputBuffer(index, false)

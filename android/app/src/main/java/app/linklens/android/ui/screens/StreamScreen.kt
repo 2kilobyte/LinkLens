@@ -127,6 +127,9 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
     val audioPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) StreamController.setPhoneSound(true)
     }
+    val camPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) StreamController.setModes(webcam = true)
+    }
     fun start() {
         val need = buildList {
             if (state.webcam && !has(Manifest.permission.CAMERA)) add(Manifest.permission.CAMERA)
@@ -173,7 +176,10 @@ fun StreamScreen(activity: Activity, state: UiState, onDisconnect: () -> Unit, o
                 // Modes
                 Text(stringResource(R.string.mode), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(bottom = 8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ModeTile(Icons.Rounded.Videocam, stringResource(R.string.mode_webcam), state.webcam, Modifier.weight(1f)) { StreamController.setModes(webcam = !state.webcam) }
+                    ModeTile(Icons.Rounded.Videocam, stringResource(R.string.mode_webcam), state.webcam, Modifier.weight(1f)) {
+                        if (!state.webcam && state.streaming && !has(Manifest.permission.CAMERA)) camPerm.launch(Manifest.permission.CAMERA)
+                        else StreamController.setModes(webcam = !state.webcam)
+                    }
                     ModeTile(Icons.Rounded.ScreenShare, stringResource(R.string.mode_screen), state.screen, Modifier.weight(1f)) {
                         if (state.screen) StreamController.setModes(screen = false)
                         else if (state.streaming) askScreen() // needs the system "start recording" consent

@@ -225,9 +225,11 @@ object StreamController : Connection.Listener {
         webcam: Boolean = _state.value.webcam, mic: Boolean = _state.value.mic, speaker: Boolean = _state.value.speaker,
         screen: Boolean = _state.value.screen,
     ) {
-        // Camera and screen are both video sources: only one at a time.
-        val cam = if (screen && !_state.value.screen) false else webcam
-        val scr = if (webcam && !_state.value.webcam) false else screen
+        // A PC that takes the screen as its own stream can show camera and screen together.
+        // Older PC apps have one video slot, so there the two are exclusive.
+        val both = conn?.screenStream == true
+        val cam = if (!both && screen && !_state.value.screen) false else webcam
+        val scr = if (!both && webcam && !_state.value.webcam) false else screen
         prefs.webcam = cam; prefs.mic = mic; prefs.speaker = speaker
         _state.update { it.copy(webcam = cam, mic = mic, speaker = speaker, screen = scr) }
         if (!scr) { screenStreamer?.stop(); projection = null }
@@ -250,19 +252,25 @@ object StreamController : Connection.Listener {
 
     /** The user allowed screen capture: start (or keep) streaming with the screen as video. */
     fun startScreenShare(resultCode: Int, data: Intent) {
-        if (conn == null) return
-        _state.update { it.copy(screen = true, webcam = false, streaming = true) }
-        prefs.webcam = false
-        camera?.stop()
+        val c = conn ?: return
+        if (c.screenStream) {
+            // Camera keeps going to the virtual camera; the screen becomes a second source.
+            _state.update { it.copy(screen = true, streaming = true) }
+        } else {
+            _state.update { it.copy(screen = true, webcam = false, streaming = true) }
+            prefs.webcam = false
+            camera?.stop()
+        }
         val s = _state.value
         // The foreground service must run with type mediaProjection before the projection is created.
-        StreamService.start(app, false, s.mic, s.speaker, resultCode, data)
+        StreamService.start(app, s.webcam, s.mic, s.speaker, resultCode, data)
     }
 
     /** Called by [StreamService] once it is in the foreground. */
     fun onProjection(mp: MediaProjection) {
         projection = mp
         _state.update { it.copy(screenSingleApp = null, screenContentVisible = true) }
+        ensureScreen().separate = conn?.screenStream == true
         ensureScreen().attach(mp)
         // attach() runs on the capture thread, so start explicitly (queued right after it) instead
         // of relying on applyMedia(), which may look before the projection is attached.
@@ -296,6 +304,7 @@ object StreamController : Connection.Listener {
     private fun startScreenCapture() {
         val s = _state.value
         val long = when (s.resolution) { "4k" -> 2560; "1080p" -> 1920; else -> 1280 }
+        ensureScreen().separate = conn?.screenStream == true
         ensureScreen().start(long, s.fps)
     }
 
@@ -359,7 +368,9 @@ object StreamController : Connection.Listener {
         if (s.screen) {
             val sc = screenStreamer
             if (sc != null && sc.hasProjection) {
-                if (!sc.running) startScreenCapture() else sc.requestKeyFrame()
+                // Reconnected to a PC of a different kind: restart so packets use the right type.
+                val sep = c.screenStream
+                if (!sc.running || sc.separate != sep) startScreenCapture() else sc.requestKeyFrame()
             }
         }
         // Mic and/or phone sound (what apps play, while the screen is shared)
@@ -385,7 +396,7 @@ object StreamController : Connection.Listener {
             speaker.volume = s.speakerVolume
             speaker.start()
         } else speaker.stop()
-        c.sendJson(Proto.CONFIG, configJson(s.webcam || s.screenRunning, sendAudio, s.speaker && c.speakerAvailable))
+        c.sendJson(Proto.CONFIG, configJson(videoOn(), sendAudio, s.speaker && c.speakerAvailable))
     }
 
     private fun ensureCamera(): CameraStreamer = camera ?: CameraStreamer(app,
@@ -412,17 +423,35 @@ object StreamController : Connection.Listener {
     private fun sendConfig() {
         val s = _state.value
         if (!s.streaming) return
-        conn?.sendJson(Proto.CONFIG, configJson(s.webcam || (s.screen && s.screenRunning), mic != null, s.speaker && (conn?.speakerAvailable == true)))
+        conn?.sendJson(Proto.CONFIG, configJson(videoOn(), mic != null, s.speaker && (conn?.speakerAvailable == true)))
     }
+
+    /** Whether the main video (camera, or the screen on an older PC app) is on. */
+    private fun videoOn(): Boolean {
+        val s = _state.value
+        return if (conn?.screenStream == true) s.webcam else s.webcam || (s.screen && s.screenRunning)
+    }
+
+    /** For [StreamService]: screen capture is set up (it may not have produced a frame yet). */
+    val hasProjection: Boolean get() = projection != null
 
     private fun configJson(video: Boolean, mic: Boolean, speaker: Boolean): JSONObject {
         val st = _state.value
         val cs = st.camera
         val screen = st.screen && st.screenRunning
+        val separate = conn?.screenStream == true
         return JSONObject().apply {
+            if (separate) {
+                // The screen is its own stream; "video" is always the camera.
+                put("screen", JSONObject().apply {
+                    put("enabled", screen && st.streaming)
+                    put("width", st.screenWidth); put("height", st.screenHeight); put("fps", st.fps)
+                    put("codec", "h264"); put("facing", "screen"); put("rotation", 0)
+                })
+            }
             put("video", JSONObject().apply {
                 put("enabled", video)
-                if (screen) {
+                if (screen && !separate) {
                     put("width", st.screenWidth); put("height", st.screenHeight); put("fps", st.fps)
                     put("codec", "h264"); put("facing", "screen")
                     put("rotation", 0) // the screen is captured upright
@@ -512,14 +541,22 @@ object StreamController : Connection.Listener {
             "exposure" -> (value as? Number)?.let { setExposure(it.toInt()) }
             "focus_auto" -> autoFocus()
             "focus_at" -> (value as? JSONObject)?.let { focusAt(it.optDouble("x", .5).toFloat(), it.optDouble("y", .5).toFloat()) }
-            "request_keyframe" -> { camera?.requestKeyFrame(); screenStreamer?.requestKeyFrame() }
+            "request_keyframe" -> when {
+                value == "screen" -> screenStreamer?.requestKeyFrame()
+                conn?.screenStream == true -> camera?.requestKeyFrame()
+                else -> { camera?.requestKeyFrame(); screenStreamer?.requestKeyFrame() }
+            }
             "mic_mute" -> setMicMuted(value as? Boolean ?: !_state.value.micMuted)
         }
         sendStatus()
     }
 
     override fun onSpeakerAudio(pcm: ByteArray) = speaker.push(pcm)
-    override fun onNeedKeyFrame() { camera?.onCongestion(); camera?.requestKeyFrame(); screenStreamer?.requestKeyFrame() }
+    override fun onNeedKeyFrame() {
+        camera?.onCongestion(); camera?.requestKeyFrame()
+        if (conn?.screenStream != true) screenStreamer?.requestKeyFrame()
+    }
+    override fun onNeedScreenKeyFrame() { screenStreamer?.requestKeyFrame() }
 
     private fun startStatusLoop() {
         statusJob?.cancel()

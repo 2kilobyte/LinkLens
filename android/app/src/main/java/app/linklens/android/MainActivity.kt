@@ -70,6 +70,25 @@ class MainActivity : ComponentActivity() {
                         if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) Ads.showForTransfer(this@MainActivity)
                     }
                 }
+                // Ask for every runtime permission up front (once per launch, after onboarding), so
+                // switching on camera, mic or screen share later never stops for a prompt.
+                val permAsk = androidx.activity.compose.rememberLauncherForActivityResult(
+                    androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
+                ) { }
+                LaunchedEffect(onboarded) {
+                    if (!onboarded) return@LaunchedEffect
+                    val want = buildList {
+                        add(android.Manifest.permission.CAMERA)
+                        add(android.Manifest.permission.RECORD_AUDIO)
+                        if (Build.VERSION.SDK_INT >= 33) {
+                            add(android.Manifest.permission.POST_NOTIFICATIONS)
+                            add(android.Manifest.permission.NEARBY_WIFI_DEVICES)
+                        }
+                    }.filter {
+                        androidx.core.content.ContextCompat.checkSelfPermission(this@MainActivity, it) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                    }
+                    if (want.isNotEmpty()) permAsk.launch(want.toTypedArray())
+                }
                 // Keep screen on while streaming
                 LaunchedEffect(state.streaming) {
                     if (state.streaming && prefs.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

@@ -14,6 +14,9 @@ pub mod ptype {
     pub const CONFIG: u8 = 0x03;
     pub const VIDEO_CONFIG: u8 = 0x10;
     pub const VIDEO_FRAME: u8 = 0x11;
+    /// Phone screen as its own stream (sent next to the camera's VIDEO_*)
+    pub const SCREEN_CONFIG: u8 = 0x12;
+    pub const SCREEN_FRAME: u8 = 0x13;
     pub const MIC_AUDIO: u8 = 0x20;
     pub const SPEAKER_AUDIO: u8 = 0x21;
     pub const CONTROL: u8 = 0x30;
@@ -148,6 +151,9 @@ fn default_one() -> u16 {
 pub struct StreamConfig {
     #[serde(default)]
     pub video: VideoCfg,
+    /// Separate phone-screen stream (SCREEN_* packets)
+    #[serde(default)]
+    pub screen: VideoCfg,
     #[serde(default)]
     pub mic: AudioCfg,
     #[serde(default)]

@@ -40,6 +40,8 @@ pub struct Settings {
     pub receive_dir: String,
     /// Closing the window keeps LinkLens running in the system tray
     pub close_to_tray: bool,
+    /// While the phone camera is off, the virtual camera shows the phone screen
+    pub screen_on_vcam: bool,
 }
 
 impl Default for Settings {
@@ -64,6 +66,7 @@ impl Default for Settings {
             language: "en".into(),
             receive_dir: String::new(),
             close_to_tray: true,
+            screen_on_vcam: true,
         }
     }
 }

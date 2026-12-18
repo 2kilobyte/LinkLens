@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fake LinkLens phone: streams an Annex-B H.264 file + a test tone to a desktop app.
-Usage: fake_phone.py HOST PORT PIN video.h264 [seconds]"""
+Usage: fake_phone.py HOST PORT PIN video.h264 [seconds] [screen.h264]
+With screen.h264 the phone screen is sent as a second stream (SCREEN_* packets)."""
 import json, math, socket, struct, sys, threading, time
 
 def pkt(t, payload, flags=0):
@@ -33,13 +34,14 @@ def nals(data):
 
 host, port, pin, path = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
 secs = float(sys.argv[5]) if len(sys.argv) > 5 else 4
+screen_path = sys.argv[6] if len(sys.argv) > 6 else None
 s = socket.create_connection((host, port))
 s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
 s.sendall(pkt(0x01, json.dumps({"proto":1,"device_id":"fake-phone","device_name":"Fake Phone","model":"Test","app_version":"1.0","pin":pin}).encode()))
 t, f, body = read_pkt(s)
 print("WELCOME", body.decode())
 if not json.loads(body)["ok"]: sys.exit(1)
-s.sendall(pkt(0x03, json.dumps({"video":{"enabled":True,"width":1280,"height":720,"fps":30,"codec":"h264","facing":"back"},"mic":{"enabled":True,"rate":48000,"channels":1},"speaker":{"enabled":True,"rate":48000,"channels":2}}).encode()))
+s.sendall(pkt(0x03, json.dumps({"video":{"enabled":True,"width":1280,"height":720,"fps":30,"codec":"h264","facing":"back"},"mic":{"enabled":True,"rate":48000,"channels":1},"speaker":{"enabled":True,"rate":48000,"channels":2},"screen":{"enabled":bool(screen_path),"width":720,"height":1280,"fps":30,"codec":"h264","facing":"screen"}}).encode()))
 got = {"spk":0, "ctl":0, "ping":0}
 def reader():
     try:
@@ -58,11 +60,20 @@ for nal, typ in nals(data):
     if typ in (7, 8): cfg += nal
     elif typ in (1, 5): frames.append((nal, typ == 5))
 s.sendall(pkt(0x10, cfg))
+scfg, sframes = b"", []
+if screen_path:
+    for nal, typ in nals(open(screen_path, "rb").read()):
+        if typ in (7, 8): scfg += nal
+        elif typ in (1, 5): sframes.append((nal, typ == 5))
+    s.sendall(pkt(0x12, scfg))
 start = time.time(); n = 0; ph = 0.0
 while time.time() - start < secs:
     nal, key = frames[n % len(frames)]
     payload = (cfg + nal) if key else nal
     s.sendall(pkt(0x11, payload, 1 if key else 0))
+    if sframes:
+        snal, skey = sframes[n % len(sframes)]
+        s.sendall(pkt(0x13, (scfg + snal) if skey else snal, 1 if skey else 0))
     for _ in range(3):  # ~33ms of audio in 10ms chunks
         pcm = b"".join(struct.pack("<h", int(8000*math.sin(ph + i*2*math.pi*440/48000))) for i in range(480))
         ph += 480*2*math.pi*440/48000

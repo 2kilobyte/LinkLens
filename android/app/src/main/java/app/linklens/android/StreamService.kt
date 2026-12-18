@@ -67,7 +67,7 @@ class StreamService : Service() {
             else @Suppress("DEPRECATION") intent?.getParcelableExtra(EXTRA_PROJ_DATA)
         val projCode = intent?.getIntExtra(EXTRA_PROJ_CODE, 0) ?: 0
         val st = StreamController.state.value
-        val screen = projData != null || (st.screen && st.screenRunning)
+        val screen = projData != null || (st.screen && (st.screenRunning || StreamController.hasProjection))
         if (Build.VERSION.SDK_INT >= 29 && screen) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
         if (Build.VERSION.SDK_INT >= 29 && (spk || types == 0)) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
         try {
