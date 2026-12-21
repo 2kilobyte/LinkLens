@@ -12,6 +12,7 @@
 	<nav class="nav" aria-label="Main">
 		<a href="<?php echo esc_url( home_url( '/#how' ) ); ?>">How it works</a>
 		<a href="<?php echo esc_url( home_url( '/#specs' ) ); ?>">Specs</a>
+		<a href="<?php echo esc_url( home_url( '/#install' ) ); ?>">Install guide</a>
 		<a href="<?php echo esc_url( home_url( '/#faq' ) ); ?>">FAQ</a>
 		<a href="https://github.com/<?php echo esc_attr( linklens_repo() ); ?>" rel="noopener">GitHub</a>
 	</nav>

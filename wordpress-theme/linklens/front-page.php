@@ -137,7 +137,7 @@ $soon = linklens_sharing_soon_badge();
 			<p class="muted">No account, no sign-in, no cloud relay. Your video goes straight from the phone to your computer and nowhere else.</p>
 			<p class="hand note">Tip: USB gives the lowest delay.</p>
 		</div>
-		<ol class="steps">
+		<ol class="g-steps">
 			<li>
 				<h3>Install both apps</h3>
 				<p>The desktop app on your Windows or Linux computer, the Android app on your phone.</p>
@@ -184,6 +184,7 @@ $soon = linklens_sharing_soon_badge();
 <!-- ============ DOWNLOAD ============ -->
 <section class="download" id="download">
 	<div class="wrap">
+		<p class="kicker"><span class="tally" aria-hidden="true"></span> Free download</p>
 		<h2 class="section-title">Get LinkLens.</h2>
 		<p class="muted dl-sub">You need two pieces: the phone app and the computer app. <span data-version></span></p>
 		<?php $dl_count = linklens_dl_display(); if ( '' !== $dl_count ) : ?>
@@ -191,7 +192,7 @@ $soon = linklens_sharing_soon_badge();
 		<?php endif; ?>
 		<div class="dl-grid">
 			<div class="dl" data-os="android">
-				<h3>Android</h3>
+				<h3><svg class="os-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10.5a6 6 0 0 1 12 0V12H6z" fill="currentColor"/><path d="M8 5.2 6.8 3.4M16 5.2l1.2-1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="9.5" cy="8.6" r=".9" fill="#fff"/><circle cx="14.5" cy="8.6" r=".9" fill="#fff"/><rect x="6" y="13" width="12" height="7" rx="2" fill="currentColor"/></svg>Android</h3>
 				<p class="muted small">Phone or tablet, Android 8.0+</p>
 				<?php if ( $play ) : ?>
 					<a class="btn btn-block" href="<?php echo esc_url( $play ); ?>" rel="noopener">Get it on Google Play</a>
@@ -201,20 +202,143 @@ $soon = linklens_sharing_soon_badge();
 				<a class="alt" href="<?php echo esc_url( linklens_asset_url( 'LinkLens-android.apk' ) ); ?>">or download the APK directly</a>
 			</div>
 			<div class="dl" data-os="windows">
-				<h3>Windows</h3>
+				<h3><svg class="os-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zM11.7 4.2 21 3v8.5h-9.3zM3 12.7h7.5v7L3 18.6zM11.7 12.7H21V21l-9.3-1.3z" fill="currentColor"/></svg>Windows</h3>
 				<p class="muted small">Windows 10 and 11, 64-bit</p>
 				<a class="btn btn-block" href="<?php echo esc_url( linklens_asset_url( 'LinkLens-Setup.exe' ) ); ?>">Download for Windows <span class="ext">.exe</span></a>
+				<div class="winget-mini">
+					<span class="small muted">or install from the terminal with winget<?php echo linklens_winget_live() ? '' : ' <span class="pill soon">Coming soon</span>'; ?></span>
+					<?php linklens_cmd( 'winget install ' . LINKLENS_WINGET_ID ); ?>
+				</div>
 				<span class="alt muted">For the microphone, also install the free <a href="https://vb-audio.com/Cable/" rel="noopener">VB-CABLE</a> driver.</span>
 			</div>
 			<div class="dl" data-os="linux">
-				<h3>Linux</h3>
+				<h3><svg class="os-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="3" fill="currentColor"/><path d="m6.5 9 3 3-3 3M12 15.5h5" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Linux</h3>
 				<p class="muted small">x86_64 · PipeWire or PulseAudio</p>
 				<a class="btn btn-block" href="<?php echo esc_url( linklens_asset_url( 'LinkLens-linux-amd64.deb' ) ); ?>">Ubuntu / Debian <span class="ext">.deb</span></a>
 				<a class="btn btn-block btn-ghost" href="<?php echo esc_url( linklens_asset_url( 'LinkLens-linux-x86_64.AppImage' ) ); ?>">Any distro <span class="ext">.AppImage</span></a>
 				<span class="alt muted">The camera uses <code>v4l2loopback</code>; the app helps you set it up.</span>
 			</div>
 		</div>
-		<p class="small muted checks"><a href="<?php echo esc_url( linklens_releases_url() ); ?>" rel="noopener">Release notes &amp; older versions</a></p>
+		<p class="small muted checks"><a href="#install">Step-by-step install guide</a> · <a href="<?php echo esc_url( linklens_releases_url() ); ?>" rel="noopener">Release notes &amp; older versions</a></p>
+	</div>
+</section>
+
+<!-- ============ INSTALL GUIDE ============ -->
+<section class="install" id="install">
+	<div class="wrap">
+		<p class="kicker"><span class="tally" aria-hidden="true"></span> Install guide</p>
+		<h2 class="section-title">How to install.</h2>
+		<p class="muted dl-sub">Pick your computer below and follow the steps. It takes about two minutes.</p>
+		<div class="g-tabs" role="tablist" aria-label="Choose your system">
+			<button type="button" role="tab" data-tab="windows" aria-selected="true">Windows</button>
+			<button type="button" role="tab" data-tab="linux" aria-selected="false">Linux</button>
+			<button type="button" role="tab" data-tab="android" aria-selected="false">Android phone</button>
+		</div>
+
+		<div class="g-panel" data-panel="windows" role="tabpanel">
+			<div class="g-cols">
+				<div class="g-card">
+					<h3>With winget <span class="pill">recommended</span><?php echo linklens_winget_live() ? '' : ' <span class="pill soon">Coming soon</span>'; ?></h3>
+					<p class="small muted">winget is the app installer built into Windows 10 (1809 and newer) and Windows 11. It downloads LinkLens straight from our official release, checks the file and installs it for you.</p>
+					<ol class="g-steps">
+						<li>Right-click the <strong>Start</strong> button and choose <strong>Terminal</strong> (on Windows 10: <strong>Windows PowerShell</strong>).</li>
+						<li>Copy this command, paste it into the window and press <kbd>Enter</kbd>:<?php linklens_cmd( 'winget install ' . LINKLENS_WINGET_ID ); ?></li>
+						<li>If it asks <em>“Do you agree to all the source agreements terms?”</em>, type <kbd>Y</kbd> and press <kbd>Enter</kbd>.</li>
+						<li>When Windows asks <em>“Do you want to allow this app to make changes?”</em>, click <strong>Yes</strong>. The installer also sets up the LinkLens Virtual Camera.</li>
+						<li>Open <strong>LinkLens</strong> from the Start menu.</li>
+					</ol>
+					<p class="small muted">Seeing <em>“winget is not recognized”</em>? Install or update <a href="https://apps.microsoft.com/detail/9nblggh4nns1" rel="noopener">App Installer</a> from the Microsoft Store, then open a new Terminal window.</p>
+				</div>
+				<div class="g-card">
+					<h3>With the installer</h3>
+					<p class="small muted">The classic way: download the setup file and double-click it.</p>
+					<ol class="g-steps">
+						<li><a href="<?php echo esc_url( linklens_asset_url( 'LinkLens-Setup.exe' ) ); ?>">Download LinkLens-Setup.exe</a> and open it from your Downloads folder.</li>
+						<li>If a blue <em>“Windows protected your PC”</em> box appears, click <strong>More info</strong>, then <strong>Run anyway</strong>. This shows up because the installer is new and not code-signed yet. You can check the file against <code>SHA256SUMS.txt</code> on the <a href="<?php echo esc_url( linklens_releases_url() ); ?>" rel="noopener">release page</a>.</li>
+						<li>Click <strong>Yes</strong> on the admin prompt, then <strong>Next</strong> and <strong>Install</strong>.</li>
+						<li>Open <strong>LinkLens</strong> from the Start menu or the desktop shortcut.</li>
+					</ol>
+				</div>
+			</div>
+			<p class="g-note small"><strong>Using the phone as a microphone?</strong> Install the free <a href="https://vb-audio.com/Cable/" rel="noopener">VB-CABLE</a> driver once and restart your PC. Then pick <strong>LinkLens Virtual Mic</strong> (CABLE Output) in Zoom, Discord or OBS.</p>
+		</div>
+
+		<div class="g-panel" data-panel="linux" role="tabpanel">
+			<div class="g-cols">
+				<div class="g-card">
+					<h3>Ubuntu, Debian, Mint, Pop!_OS</h3>
+					<ol class="g-steps">
+						<li><a href="<?php echo esc_url( linklens_asset_url( 'LinkLens-linux-amd64.deb' ) ); ?>">Download the .deb package</a>.</li>
+						<li>Open a terminal in your Downloads folder and run:<?php linklens_cmd( 'sudo apt install ./LinkLens-linux-amd64.deb' ); ?></li>
+						<li>For the virtual camera, make sure the loopback driver is installed:<?php linklens_cmd( 'sudo apt install v4l2loopback-dkms v4l2loopback-utils' ); ?></li>
+						<li>Open <strong>LinkLens</strong> from your app menu. If the camera isn’t listed yet, restart once.</li>
+					</ol>
+				</div>
+				<div class="g-card">
+					<h3>Any other distro (AppImage)</h3>
+					<ol class="g-steps">
+						<li><a href="<?php echo esc_url( linklens_asset_url( 'LinkLens-linux-x86_64.AppImage' ) ); ?>">Download the AppImage</a>.</li>
+						<li>Make it runnable and start it:<?php linklens_cmd( 'chmod +x LinkLens-linux-x86_64.AppImage && ./LinkLens-linux-x86_64.AppImage' ); ?></li>
+						<li>Install <code>v4l2loopback</code> from your distro’s packages for the virtual camera. The app tells you if anything is missing.</li>
+					</ol>
+				</div>
+			</div>
+		</div>
+
+		<div class="g-panel" data-panel="android" role="tabpanel">
+			<div class="g-cols">
+				<div class="g-card">
+					<h3>Install the phone app</h3>
+					<ol class="g-steps">
+						<?php if ( $play ) : ?>
+						<li>Get LinkLens from <a href="<?php echo esc_url( $play ); ?>" rel="noopener">Google Play</a>.</li>
+						<?php else : ?>
+						<li>Download the <a href="<?php echo esc_url( linklens_asset_url( 'LinkLens-android.apk' ) ); ?>">APK</a> on your phone and open it. Allow “Install unknown apps” for your browser when Android asks.</li>
+						<?php endif; ?>
+						<li>Open LinkLens and allow the camera, microphone and nearby devices permissions.</li>
+					</ol>
+				</div>
+				<div class="g-card">
+					<h3>Connect to your computer</h3>
+					<ol class="g-steps">
+						<li>Put the phone and the computer on the same Wi-Fi, or plug in a USB cable.</li>
+						<li>Open LinkLens on both. Your PC shows up on the phone; tap it, or scan the QR code shown on the PC.</li>
+						<li>Type the PIN from the PC screen. Done: pick <strong>LinkLens Virtual Camera</strong> in OBS, Zoom, Meet or Teams.</li>
+					</ol>
+				</div>
+			</div>
+		</div>
+
+		<div class="g-update" id="update">
+			<div class="g-update-head">
+				<h3>Updating to a new version</h3>
+				<p class="small muted">Your settings and paired phone are kept. Close LinkLens first (also from the system tray), then:</p>
+			</div>
+			<div class="g-update-grid">
+				<div>
+					<h4>Windows · winget</h4>
+					<p class="small">One command updates it:</p>
+					<?php linklens_cmd( 'winget upgrade ' . LINKLENS_WINGET_ID ); ?>
+					<p class="small muted">Tip: <code>winget upgrade --all</code> updates every app on your PC at once. To remove LinkLens:</p>
+					<?php linklens_cmd( 'winget uninstall ' . LINKLENS_WINGET_ID ); ?>
+				</div>
+				<div>
+					<h4>Windows · installer</h4>
+					<p class="small">Download the new <a href="<?php echo esc_url( linklens_asset_url( 'LinkLens-Setup.exe' ) ); ?>">LinkLens-Setup.exe</a> and run it. It installs over the old version; you don’t need to uninstall first.</p>
+				</div>
+				<div>
+					<h4>Linux</h4>
+					<p class="small">Download the new <code>.deb</code> and run the same command again:</p>
+					<?php linklens_cmd( 'sudo apt install ./LinkLens-linux-amd64.deb' ); ?>
+					<p class="small muted">AppImage: replace the old file with the new one.</p>
+				</div>
+				<div>
+					<h4>Android</h4>
+					<p class="small"><?php echo $play ? 'Google Play updates the app by itself. To do it now, open LinkLens in the Play Store and tap <strong>Update</strong>.' : 'Download the new APK and open it. It installs over the old app and keeps your settings.'; ?></p>
+				</div>
+			</div>
+			<p class="small muted g-update-foot">Use the same version on the phone and the computer. The current version is shown at the top of the download section.</p>
+		</div>
 	</div>
 </section>
 

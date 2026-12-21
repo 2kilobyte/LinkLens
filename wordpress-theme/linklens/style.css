@@ -3,7 +3,7 @@ Theme Name: LinkLens
 Theme URI: https://linklens.timelinesoft.com/
 Description: Landing page for LinkLens, the phone-as-webcam app for Windows and Linux. Set the Google Play link under Appearance → Customize → LinkLens.
 Author: LinkLens
-Version: 1.5.0
+Version: 1.6.0
 Requires at least: 6.0
 Requires PHP: 7.4
 License: GPL-2.0-or-later
@@ -183,6 +183,54 @@ section { scroll-margin-top: 70px; }
 .dl.is-you { box-shadow: 6px 6px 0 var(--tally); }
 .dl.is-you h3::after { content: "your system"; font: 600 19px var(--hand); color: var(--tally-dark); margin-left: 10px; vertical-align: 6px; }
 .checks { margin-top: 26px; }
+.os-ic { width: 26px; height: 26px; color: var(--tally); margin-right: 10px; vertical-align: -2px; }
+.dl, .g-card { transition: transform .18s ease, box-shadow .18s ease; }
+.dl:hover, .g-card:hover { transform: translateY(-3px); box-shadow: 6px 6px 0 var(--line); }
+.dl.is-you:hover { box-shadow: 8px 8px 0 var(--tally); }
+.download .kicker, .install .kicker { margin-bottom: 14px; }
+/* sections fade in as they scroll into view (only when JavaScript runs and motion is welcome) */
+.rv { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+.rv.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; transition: none; } .dl, .g-card { transition: none; } }
+
+/* ---------- winget + install guide ---------- */
+.winget-mini { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.winget-mini .pill { margin: 0 0 0 4px; }
+.cmd { display: flex; align-items: center; gap: 8px; background: var(--deep); color: #e0e7ff; border-radius: 10px; padding: 8px 8px 8px 14px; margin: 8px 0 4px; min-width: 0; }
+.cmd code { flex: 1; min-width: 0; background: none; color: inherit; padding: 0; font-size: 13.5px; white-space: nowrap; overflow-x: auto; scrollbar-width: thin; }
+.cmd code::before { content: "> "; color: var(--cyan); }
+.cmd-copy { flex: none; font: 600 12.5px var(--sans); color: var(--deep); background: var(--mark); border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+.cmd-copy:hover { background: #fff; }
+.cmd-copy.done { background: #bbf7d0; }
+.install { padding: 96px 0; }
+.install .section-title { margin-bottom: 10px; }
+.g-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 26px; }
+.g-tabs button { font: 600 15px var(--sans); color: var(--ink); background: var(--card); border: 1.5px solid var(--ink); border-radius: 999px; padding: 10px 20px; cursor: pointer; }
+.g-tabs button[aria-selected="true"] { background: var(--ink); color: var(--paper); box-shadow: 3px 3px 0 var(--cyan); }
+.js-tabs .g-panel[hidden] { display: none; }
+.g-panel + .g-panel { margin-top: 26px; }
+.g-cols { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; align-items: start; }
+.g-card { background: var(--card); border: 1.5px solid var(--ink); border-radius: 16px; padding: 26px 24px 18px; min-width: 0; }
+.g-card h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 2px; font-family: var(--serif); font-size: 30px; line-height: 1.1; margin-bottom: 8px; }
+.g-card h3 .pill { font-family: var(--sans); vertical-align: 6px; }
+.g-steps { list-style: none; counter-reset: g; margin: 16px 0 14px; padding: 0; }
+.g-steps li { counter-increment: g; position: relative; padding: 0 0 14px 42px; color: var(--ink-2); font-size: 16px; }
+.g-steps li::before { content: counter(g); position: absolute; left: 0; top: -1px; width: 28px; height: 28px; border-radius: 50%; background: var(--tally); color: #fff; font: 700 14px/28px var(--sans); text-align: center; box-shadow: 2px 2px 0 var(--cyan); }
+.g-steps li:not(:last-child)::after { content: ""; position: absolute; left: 13.5px; top: 32px; bottom: 4px; border-left: 1.5px dashed var(--line); }
+.g-steps .cmd { margin-top: 10px; }
+.g-update { margin-top: 30px; background: var(--deep); color: #e0e7ff; border-radius: 20px; padding: 30px 28px 22px; box-shadow: 6px 6px 0 var(--cyan); }
+.g-update h3 { font-family: var(--serif); font-size: 34px; line-height: 1.1; color: #fff; margin-bottom: 6px; }
+.g-update .muted { color: #a5b4fc; }
+.g-update a { color: var(--mark); }
+.g-update code { background: rgba(255,255,255,.1); color: #e0e7ff; }
+.g-update-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 20px; }
+.g-update-grid > div { background: rgba(255,255,255,.05); border: 1px solid rgba(165,180,252,.25); border-radius: 14px; padding: 18px 16px 8px; min-width: 0; }
+.g-update h4 { margin: 0 0 8px; font: 700 15px var(--sans); color: #fff; }
+.g-update .cmd { background: #0b0a26; border: 1px solid rgba(165,180,252,.25); }
+.g-update .cmd code { font-size: 12.5px; background: none; padding: 0; }
+.g-update-foot { margin: 16px 0 0; }
+kbd { font: 600 .8em var(--mono); background: var(--paper); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: .05em .4em; }
+.g-note { margin-top: 18px; background: var(--card); border: 1px dashed var(--ink-2); border-radius: 12px; padding: 14px 18px; color: var(--ink-2); }
 
 .faq { padding: 96px 0; }
 .faq-in { display: grid; grid-template-columns: .8fr 1.2fr; gap: 60px; }
@@ -222,6 +270,7 @@ section { scroll-margin-top: 70px; }
 	.share-grid article, .share-grid article + article { padding: 24px 0 8px; border-left: 0; border-bottom: 1px solid var(--line); }
 	.three-grid article, .three-grid article + article { padding: 24px 0 8px; border-left: 0; border-bottom: 1px solid var(--line); }
 	.dl-grid { grid-template-columns: 1fr; max-width: 520px; }
+	.g-cols { grid-template-columns: 1fr; }
 	.ad-note { transform: none; }
 }
 @media (max-width: 720px) {
@@ -229,7 +278,8 @@ section { scroll-margin-top: 70px; }
 	.top-in { justify-content: space-between; }
 	body { font-size: 16px; }
 	.lede { font-size: 17.5px; }
-	.three, .how, .specs, .download, .faq { padding: 68px 0; }
+	.three, .how, .specs, .download, .install, .faq { padding: 68px 0; }
+	.g-cols, .g-update-grid { grid-template-columns: 1fr; }
 	.spec th { width: auto; display: block; padding: 14px 0 0; border: 0; }
 	.spec td { display: block; padding-top: 4px; }
 	.works-with { margin-top: 36px; gap: 6px 18px; }

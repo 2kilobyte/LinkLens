@@ -19,6 +19,42 @@
 		if (primary && label) primary.textContent = label;
 	}
 
+	// Install guide tabs (all panels stay visible without JavaScript)
+	var tabs = document.querySelectorAll('.g-tabs [data-tab]');
+	if (tabs.length) {
+		document.documentElement.classList.add('js-tabs');
+		var show = function (name) {
+			tabs.forEach(function (t) { t.setAttribute('aria-selected', t.getAttribute('data-tab') === name ? 'true' : 'false'); });
+			document.querySelectorAll('.g-panel[data-panel]').forEach(function (p) { p.hidden = p.getAttribute('data-panel') !== name; });
+		};
+		tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.getAttribute('data-tab')); }); });
+		show(os === 'linux' ? 'linux' : os === 'android' ? 'android' : 'windows');
+	}
+
+	// Gentle fade-in of blocks as they scroll into view
+	if ('IntersectionObserver' in window && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+		var io = new IntersectionObserver(function (entries) {
+			entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+		}, { rootMargin: '0px 0px -8% 0px' });
+		document.querySelectorAll('.section-title, .dl, .g-card, .g-update, .three-grid article, .qa details').forEach(function (el) {
+			var r = el.getBoundingClientRect();
+			if (r.top > window.innerHeight) { el.classList.add('rv'); io.observe(el); }
+		});
+	}
+
+	// Copy buttons next to terminal commands
+	document.querySelectorAll('[data-copy]').forEach(function (b) {
+		b.addEventListener('click', function () {
+			var text = b.getAttribute('data-copy');
+			var done = function () { b.textContent = 'Copied'; b.classList.add('done'); setTimeout(function () { b.textContent = 'Copy'; b.classList.remove('done'); }, 1800); };
+			if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done, function () {}); return; }
+			var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+			document.body.appendChild(ta); ta.select();
+			try { document.execCommand('copy'); done(); } catch (e) {}
+			document.body.removeChild(ta);
+		});
+	});
+
 	if (cfg.version) {
 		var when = cfg.published ? new Date(cfg.published).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
 		var text = 'Latest version ' + cfg.version + (when ? ', released ' + when + '.' : '.');

@@ -4,7 +4,8 @@
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'LINKLENS_VER', '1.5.0' );
+define( 'LINKLENS_VER', '1.6.0' );
+define( 'LINKLENS_WINGET_ID', 'TimelineSoft.LinkLens' );
 
 function linklens_setup() {
 	add_theme_support( 'title-tag' );
@@ -47,6 +48,7 @@ function linklens_faq() {
 		$faq = include get_template_directory() . '/inc/faq.php';
 		foreach ( $faq as &$f ) {
 			$f['a'] = str_replace( '%PRIVACY%', esc_url( linklens_privacy_url() ), $f['a'] );
+			$f['a'] = str_replace( '%WINGET%', linklens_winget_live() ? 'Yes. ' : 'Yes, very soon (the package is waiting for Microsoft’s review). ', $f['a'] );
 			$f['a'] = str_replace( '%NEXT%', linklens_sharing_live() ? 'Yes. ' : 'Yes, from the next update. ', $f['a'] );
 		}
 		unset( $f );
@@ -146,6 +148,8 @@ function linklens_customize( $wp_customize ) {
 	$wp_customize->add_control( 'linklens_downloads_style', array( 'label' => 'Download count style', 'section' => 'linklens', 'type' => 'radio', 'choices' => array( 'rounded' => 'Rounded, e.g. 10K+', 'live' => 'Exact live number, e.g. 10,482' ) ) );
 	$wp_customize->add_setting( 'linklens_sharing_live', array( 'default' => false, 'sanitize_callback' => 'wp_validate_boolean' ) );
 	$wp_customize->add_control( 'linklens_sharing_live', array( 'label' => 'File & link sharing + screen share are released (hides the “Coming in the next update” labels)', 'section' => 'linklens', 'type' => 'checkbox' ) );
+	$wp_customize->add_setting( 'linklens_winget_live', array( 'default' => false, 'sanitize_callback' => 'wp_validate_boolean' ) );
+	$wp_customize->add_control( 'linklens_winget_live', array( 'label' => 'winget package is live (hides the “Coming soon” labels next to winget install)', 'description' => 'Tick this once “winget install TimelineSoft.LinkLens” works, i.e. after Microsoft merges the package.', 'section' => 'linklens', 'type' => 'checkbox' ) );
 	foreach ( $fields as $id => $f ) {
 		$wp_customize->add_setting( $id, array( 'default' => $f[1], 'sanitize_callback' => 'linklens_sanitize_text' ) );
 		$wp_customize->add_control( $id, array( 'label' => $f[0], 'section' => 'linklens', 'type' => 'text' ) );
@@ -156,6 +160,12 @@ add_action( 'customize_register', 'linklens_customize' );
 function linklens_sharing_live() { return (bool) get_theme_mod( 'linklens_sharing_live', false ); }
 function linklens_sharing_soon_badge() {
 	return linklens_sharing_live() ? '' : '<span class="pill soon">Coming in the next update</span>';
+}
+
+function linklens_winget_live() { return (bool) get_theme_mod( 'linklens_winget_live', false ); }
+/* A terminal command with a copy button. */
+function linklens_cmd( $cmd ) {
+	echo '<div class="cmd"><code>' . esc_html( $cmd ) . '</code><button type="button" class="cmd-copy" data-copy="' . esc_attr( $cmd ) . '" aria-label="Copy command">Copy</button></div>';
 }
 
 function linklens_sanitize_text( $v ) { return trim( sanitize_text_field( $v ) ); }
