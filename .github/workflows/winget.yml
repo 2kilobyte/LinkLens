@@ -1,0 +1,88 @@
+name: Publish to winget
+
+# Sends the Windows installer of a GitHub release to the Windows Package Manager
+# (pull request to microsoft/winget-pkgs), so people can run:
+#   winget install TimelineSoft.LinkLens
+#
+# Runs by itself after every release (called from build.yml), or by hand from the Actions tab.
+# Needs the repository secret WINGET_TOKEN: a classic GitHub token with the "public_repo" scope.
+# wingetcreate uses it to fork microsoft/winget-pkgs into that account and open the pull request.
+# Without the secret the manifests are only built and attached to the run as an artifact.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without the v, e.g. 1.2.5 (empty = latest release)"
+        required: false
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: false
+    secrets:
+      WINGET_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  winget:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find release and installer
+        id: rel
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -z "$VERSION" ]; then
+            json="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest")"
+          else
+            json="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" 2>/dev/null || gh api "repos/$GITHUB_REPOSITORY/releases/tags/V$VERSION")"
+          fi
+          tag="$(echo "$json" | jq -r .tag_name)"
+          url="$(echo "$json" | jq -r '.assets[] | select(.name=="LinkLens-Setup.exe") | .browser_download_url')"
+          [ -n "$url" ] || { echo "::error::LinkLens-Setup.exe is not attached to release $tag"; exit 1; }
+          echo "version=${tag#[vV]}" >> "$GITHUB_OUTPUT"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "date=$(echo "$json" | jq -r .published_at | cut -c1-10)" >> "$GITHUB_OUTPUT"
+          echo "notes=$(echo "$json" | jq -r .html_url)" >> "$GITHUB_OUTPUT"
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/LinkLens-Setup.exe" "$url"
+          echo "sha=$(sha256sum "$RUNNER_TEMP/LinkLens-Setup.exe" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Build manifests
+        id: man
+        shell: bash
+        run: |
+          dir="$(packaging/winget/render.sh '${{ steps.rel.outputs.version }}' '${{ steps.rel.outputs.url }}' '${{ steps.rel.outputs.sha }}' '${{ steps.rel.outputs.date }}' '${{ steps.rel.outputs.notes }}' "$RUNNER_TEMP/winget")"
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          cat "$dir"/*.yaml
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winget-manifests-${{ steps.rel.outputs.version }}
+          path: ${{ runner.temp }}/winget
+
+      - name: Submit to microsoft/winget-pkgs
+        shell: pwsh
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          VERSION: ${{ steps.rel.outputs.version }}
+          DIR: ${{ steps.man.outputs.dir }}
+        run: |
+          if (-not $env:WINGET_TOKEN) {
+            Write-Output "::notice::winget submit skipped: add the WINGET_TOKEN repository secret. The manifests are attached to this run."
+            exit 0
+          }
+          $kind = 'New version'
+          try { Invoke-RestMethod -Uri 'https://api.github.com/repos/microsoft/winget-pkgs/contents/manifests/t/TimelineSoft/LinkLens' -Headers @{ 'User-Agent' = 'linklens-ci' } | Out-Null }
+          catch { $kind = 'New package' }
+          Invoke-WebRequest -Uri 'https://aka.ms/wingetcreate/latest' -OutFile "$env:RUNNER_TEMP\wingetcreate.exe"
+          & "$env:RUNNER_TEMP\wingetcreate.exe" submit --prtitle "${kind}: TimelineSoft.LinkLens version $env:VERSION" --token $env:WINGET_TOKEN $env:DIR
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -2,11 +2,23 @@
 
 Use your Android phone as a wireless **HD/4K webcam (OBS ready)**, **microphone** and **speaker** for **Windows 10/11** and **Linux**.
 
+## Install
+**Windows 10/11** (winget):
+```powershell
+winget install TimelineSoft.LinkLens
+```
+Or download `LinkLens-Setup.exe`, the Linux `.deb` / `.AppImage` and the Android app from
+[linklens.timelinesoft.com](https://linklens.timelinesoft.com/#download) or the [latest release](https://github.com/2kilobyte/LinkLens/releases/latest).
+Step-by-step guide for every system: [docs/INSTALL.md](docs/INSTALL.md).
+
 | Folder | What |
 |---|---|
 | `android/` | Android app (Kotlin, Jetpack Compose, Camera2 + MediaCodec H.264, AdMob) |
 | `desktop/` | Desktop app for Windows & Linux (Tauri 2: Rust core + HTML UI) |
 | `website/` | Download page, published by GitHub Pages |
+| `wordpress-theme/linklens/` | WordPress theme of [linklens.timelinesoft.com](https://linklens.timelinesoft.com/) |
+| `packaging/winget/` | winget manifests (`TimelineSoft.LinkLens`) |
+| `docs/INSTALL.md` | Install guide for Windows (winget or installer), Linux and Android |
 | `docs/PROTOCOL.md` | Phone ⇄ PC wire protocol |
 | `tools/fake_phone.py` | Test client that streams a video file to the desktop app |
 | `.github/workflows/` | CI: builds `.exe`, `.deb`, `.AppImage`, `.apk`/`.aab`, publishes Releases and the website |
@@ -42,6 +54,8 @@ Push a tag like `v1.0.0`. CI builds everything and attaches `LinkLens-Setup.exe`
 `LinkLens-linux-x86_64.AppImage`, `LinkLens-android.apk` to the GitHub Release. The website reads the latest release.
 Optional Android signing secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
 Enable Pages: Settings → Pages → Source: GitHub Actions.
+After the release, the `winget` job sends the new installer to [winget](https://github.com/microsoft/winget-pkgs)
+as a pull request (needs the `WINGET_TOKEN` secret, see [docs/INSTALL.md](docs/INSTALL.md#for-maintainers-the-winget-package)).
 
 ## Code signing policy
 Windows releases (`LinkLens-Setup.exe`) are signed through SignPath (application in review as of December 2026; earlier releases are unsigned).
